@@ -1,0 +1,929 @@
+// =========================================================
+// Main controller: scroll, camera progress, navigation, gallery,
+// project windows and all UI motion.
+// =========================================================
+import { projects, categoryLabels, categoryOrder } from "../projects-data.js";
+
+const gsap = window.gsap;
+const ScrollTrigger = window.ScrollTrigger;
+const hasGsap = !!(gsap && ScrollTrigger);
+
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const isTouch = window.matchMedia("(pointer: coarse)").matches;
+const isSmall = window.innerWidth < 720;
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smoothstep = (a, b, v) => {
+  const t = clamp((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+document.getElementById("year").textContent = new Date().getFullYear();
+
+// ---------------------------------------------------------
+// Loader
+// ---------------------------------------------------------
+const loaderBar = $("#loaderBar");
+const setLoad = (v) => loaderBar && (loaderBar.style.width = `${Math.round(v * 100)}%`);
+setLoad(0.15);
+let loaded = false;
+function finishLoading() {
+  if (loaded) return;
+  loaded = true;
+  setLoad(1);
+  setTimeout(() => {
+    document.body.classList.remove("is-loading");
+    introIn();
+  }, 250);
+}
+// Never keep anyone waiting forever
+setTimeout(finishLoading, 7000);
+
+// ---------------------------------------------------------
+// Smooth scroll (Lenis) + GSAP
+// ---------------------------------------------------------
+let lenis = null;
+if (hasGsap) gsap.registerPlugin(ScrollTrigger);
+if (!reducedMotion && window.Lenis) {
+  lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9 });
+  if (hasGsap) {
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  } else {
+    const raf = (t) => {
+      lenis.raf(t);
+      requestAnimationFrame(raf);
+    };
+    requestAnimationFrame(raf);
+  }
+}
+
+function scrollToTarget(target, immediate = false) {
+  if (lenis) lenis.scrollTo(target, { immediate, duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) });
+  else {
+    const y = typeof target === "number" ? target : target.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: y, behavior: reducedMotion || immediate ? "auto" : "smooth" });
+  }
+}
+
+// ---------------------------------------------------------
+// Scroll geometry
+//  hero:    the camera flies until the inside's top reaches the bottom of the screen,
+//           then the inside rises over the (same-coloured) veil.
+//  contact: the inside scrolls away over the pinned contact scene, then the camera flies out.
+// ---------------------------------------------------------
+const hero = $("#top");
+const inside = $("#inside");
+const contact = $("#contact");
+const CONTACT_START = 0.95; // in viewports: how much of the inside leaves before the camera moves
+
+function heroProgress(hr, ir, vh) {
+  const span = ir.top - hr.top - vh;
+  return span > 0 ? clamp(-hr.top / span) : 0;
+}
+function contactProgress(cr, vh) {
+  const start = vh * CONTACT_START;
+  const span = cr.height - vh - start;
+  return span > 0 ? clamp((-cr.top - start) / span) : 1;
+}
+function contactLandingY() {
+  const cr = contact.getBoundingClientRect();
+  const top = cr.top + window.scrollY;
+  if (reducedMotion) return top;
+  const vh = window.innerHeight;
+  const start = vh * CONTACT_START;
+  return top + start + (cr.height - vh - start) * 0.98;
+}
+
+// In-page links (nav, skip link, scroll cue)
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const id = a.getAttribute("href").slice(1);
+  if (!id) return;
+  const el = id === "top" ? 0 : document.getElementById(id);
+  if (el === null) return;
+  e.preventDefault();
+  closeMenu();
+  if (id === "contact") scrollToTarget(contactLandingY());
+  else scrollToTarget(el);
+  if (el && el !== 0) {
+    el.setAttribute("tabindex", "-1");
+    el.focus({ preventScroll: true });
+  }
+  history.replaceState(null, "", `#${id}`);
+});
+
+// ---------------------------------------------------------
+// The 3D world
+// ---------------------------------------------------------
+let world = null;
+const heroCopy = $("#heroCopy");
+const heroMeta = $("#heroMeta");
+const heroScroll = $("#heroScroll");
+const heroProgressBar = $("#heroProgress");
+const veilIn = $("#veilIn");
+const veilOut = $("#veilOut");
+const contactCopy = $("#contactCopy");
+const contactPanel = $("#contactPanel");
+const footer = $(".footer");
+
+function webglAvailable() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(window.WebGL2RenderingContext && c.getContext("webgl2"));
+  } catch (_) {
+    return false;
+  }
+}
+
+async function bootWorld() {
+  if (!webglAvailable()) throw new Error("no webgl2");
+  setLoad(0.35);
+  const { createWorld } = await import("./scene.js");
+  setLoad(0.6);
+  const cores = navigator.hardwareConcurrency || 4;
+  const tier = isSmall || isTouch || cores <= 4 ? "low" : "high";
+  world = await createWorld($("#world"), { tier, reducedMotion });
+  setLoad(0.95);
+  world.start();
+}
+
+bootWorld()
+  .catch((err) => {
+    console.warn("[world] falling back to the illustrated landscape:", err);
+    document.body.classList.add("no-webgl");
+  })
+  .finally(() => {
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(finishLoading);
+    else finishLoading();
+  });
+
+let lastMode = "intro";
+let worldMode = null;
+let worldProg = -1;
+function onFrame() {
+  const vh = window.innerHeight;
+  const hr = hero.getBoundingClientRect();
+  const ir = inside.getBoundingClientRect();
+  const cr = contact.getBoundingClientRect();
+  const p = reducedMotion ? 0 : heroProgress(hr, ir, vh);
+  const q = reducedMotion ? 1 : contactProgress(cr, vh);
+
+  // Which scene is the camera in? (switches while the inside covers the whole screen)
+  const mode = ir.bottom < vh * 1.5 ? "outro" : "intro";
+  const heroVisible = ir.top > 0;
+  const contactVisible = ir.bottom < vh;
+
+  if (world) {
+    world.setActive(heroVisible || contactVisible);
+    const prog = mode === "intro" ? p : q;
+    if (mode !== worldMode || Math.abs(prog - worldProg) > 1e-5) {
+      world.setProgress(mode, prog);
+      worldMode = mode;
+      worldProg = prog;
+    }
+  }
+  if (mode !== lastMode) {
+    document.body.classList.toggle("is-sunset", mode === "outro");
+    lastMode = mode;
+  }
+
+  // The scroll cue only lives on the first screen
+  heroScroll.classList.toggle("is-gone", !reducedMotion && (p > 0.012 || !heroVisible));
+
+  if (!reducedMotion) {
+    // Scrolling during the entrance: finish it at once, so letters never sit half-risen in their masks
+    if (p > 0.004 && introTl && introTl.progress() < 1) introTl.progress(1);
+    // Hero typography: letters drift up at different speeds, but only while the copy fades out,
+    // so the title is never seen half-scattered (e.g. when scrolling back to the top)
+    const fade = 1 - smoothstep(0.03, 0.13, p);
+    const exit = smoothstep(0.05, 0.13, p);
+    heroCopy.style.setProperty("--exit", exit.toFixed(4));
+    heroCopy.style.opacity = fade;
+    heroCopy.style.transform = `translate3d(0, ${-p * 120}px, 0)`;
+    heroCopy.style.visibility = fade <= 0.001 ? "hidden" : "visible";
+    heroMeta.style.opacity = fade * 0.7;
+    heroProgressBar.style.transform = `scaleY(${p})`;
+    // Bloom of light as we pass through the glass
+    veilIn.style.opacity = smoothstep(0.84, 0.98, p);
+    veilIn.style.setProperty("--glow", (smoothstep(0.8, 0.9, p) * (1 - smoothstep(0.93, 0.99, p))).toFixed(3));
+
+    // Leaving the screen: the veil opens, then the words appear
+    veilOut.style.opacity = 1 - smoothstep(0.02, 0.16, q);
+    veilOut.style.setProperty("--glow", (smoothstep(0.0, 0.03, q) * (1 - smoothstep(0.08, 0.16, q))).toFixed(3));
+    const show = smoothstep(0.32, 0.56, q);
+    contactCopy.style.opacity = show;
+    contactCopy.style.transform = `translate3d(0, ${(1 - show) * 40}px, 0)`;
+    contactCopy.style.visibility = show <= 0.001 ? "hidden" : "visible";
+    const panel = smoothstep(0.42, 0.66, q);
+    contactPanel.style.opacity = panel;
+    contactPanel.style.transform = `translate3d(0, ${(1 - panel) * 50}px, 0) scale(${0.96 + panel * 0.04})`;
+    contactPanel.style.visibility = panel <= 0.001 ? "hidden" : "visible";
+    footer.style.opacity = panel;
+  }
+
+  updateNav(ir, vh, p, q);
+}
+
+if (hasGsap) gsap.ticker.add(onFrame);
+else {
+  const tick = () => {
+    onFrame();
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// Pointer → subtle camera parallax
+const pointer = { x: 0, y: 0 };
+window.addEventListener(
+  "pointermove",
+  (e) => {
+    const x = (e.clientX / window.innerWidth) * 2 - 1;
+    const y = -((e.clientY / window.innerHeight) * 2 - 1);
+    if (world) world.setPointer(x, y);
+    pointer.x = x;
+    pointer.y = y;
+  },
+  { passive: true }
+);
+
+// ---------------------------------------------------------
+// Hero: letter-by-letter title with a staggered entrance
+// ---------------------------------------------------------
+function splitHero() {
+  const name = $(".hero__name");
+  const text = name.textContent.trim();
+  let n = 0;
+  name.innerHTML =
+    `<span class="sr-only">${text}</span>` +
+    text
+      .split(" ")
+      .map(
+        (word) =>
+          `<span class="hero__word" aria-hidden="true">${[...word]
+            .map((ch) => {
+              const d = (0.55 + ((Math.sin(++n * 12.9898) * 43758.5453) % 1 + 1) % 1 * 0.9).toFixed(2);
+              return `<span class="hero__mask"><span class="hero__char" style="--d:${d}">${ch}</span></span>`;
+            })
+            .join("")}</span>`
+      )
+      .join(" ");
+
+  // Tagline: each line rises from behind its own mask
+  const tag = $(".hero__tagline");
+  const parts = tag.innerHTML.split(/<br\s*\/?>/i);
+  tag.innerHTML = parts.map((h) => `<span class="hero__line"><span>${h.trim()}</span></span>`).join("");
+
+  // Eyebrow: one piece per role
+  const eb = $(".hero__eyebrow");
+  eb.innerHTML = eb.textContent
+    .split("/")
+    .map((t) => `<span class="eb">${t.trim()}</span>`)
+    .join(" / ");
+}
+if (hasGsap && !reducedMotion) splitHero();
+
+let introTl = null;
+function introIn() {
+  if (!hasGsap || reducedMotion) return;
+  const tl = gsap.timeline({ delay: 0.15 });
+  introTl = tl;
+  tl.from(".topnav", { y: -40, opacity: 0, duration: 1.4, ease: "expo.out", clearProps: "transform,opacity" }, 0)
+    .from(".hero__eyebrow .eb", { y: 16, opacity: 0, filter: "blur(8px)", duration: 1.1, ease: "power3.out", stagger: 0.1, clearProps: "filter" }, 0.15)
+    .from(".hero__char", { yPercent: 115, rotate: 7, duration: 1.6, ease: "expo.out", stagger: 0.045, clearProps: "transform" }, 0.25)
+    .from(".hero__line > span", { yPercent: 110, duration: 1.4, ease: "expo.out", stagger: 0.14, clearProps: "transform" }, 0.85)
+    .from(".hero__meta > span", { x: 18, opacity: 0, duration: 1.1, ease: "power3.out", stagger: 0.12 }, 1.0)
+    .from(".hero__scroll", { y: 18, opacity: 0, duration: 1.1, ease: "power3.out", clearProps: "transform,opacity" }, 1.25)
+    .from(".hero__progress", { scaleY: 0, transformOrigin: "top", duration: 1.2, ease: "expo.out", clearProps: "transform" }, 1.3)
+    // masks are only needed for the entrance; opening them lets the soft glow breathe
+    .call(() => heroCopy.classList.add("is-in"), null, 2.8);
+}
+
+// ---------------------------------------------------------
+// Top navigation: active section, path label, mobile menu
+// ---------------------------------------------------------
+const topnav = $("#topnav");
+const navLinks = $$(".topnav__link", topnav);
+const indicator = $(".topnav__indicator", topnav);
+const navPath = $("#navPath");
+const menuBtn = $("#navMenu");
+const NAV_LABELS = {
+  top: "THE_MEADOW — SINTRA, PT",
+  home: "MARCO_OS / 01 — HOME",
+  work: "MARCO_OS / 02 — SELECTED_WORK",
+  about: "MARCO_OS / 03 — ABOUT_ME.EXE",
+  experience: "MARCO_OS / 04 — CREATIVE_PROFILE",
+  contact: "05 — SEE_YOU_OUTSIDE",
+};
+const innerIds = ["experience", "about", "work", "home"];
+let activeId = null;
+let navInside = null;
+
+let navDark = null;
+function updateNav(ir, vh, p = 0, q = 1) {
+  const mid = vh * 0.45;
+  let current = "home";
+  if (ir.top > mid) current = "top";
+  else if (ir.bottom < mid) current = "contact";
+  else {
+    for (const id of innerIds) {
+      if (document.getElementById(id).getBoundingClientRect().top <= mid) {
+        current = id;
+        break;
+      }
+    }
+  }
+  const nowInside = ir.top < 40 && ir.bottom > 40;
+  if (nowInside !== navInside) {
+    navInside = nowInside;
+    document.body.classList.toggle("nav-inside", nowInside);
+  }
+  // Dark glass over the whole computer (and while the dark veils cover the flight in and out)
+  const nowDark = nowInside || (ir.top > 40 && p > 0.75) || (ir.bottom <= 40 && q < 0.1);
+  if (nowDark !== navDark) {
+    navDark = nowDark;
+    document.body.classList.toggle("nav-dark", nowDark);
+  }
+  if (current === activeId) return;
+  activeId = current;
+  navLinks.forEach((a) => {
+    const on = a.dataset.section === current;
+    a.classList.toggle("is-active", on);
+    if (on) a.setAttribute("aria-current", "true");
+    else a.removeAttribute("aria-current");
+  });
+  moveIndicator();
+  const label = NAV_LABELS[current] || "";
+  if (hasGsap && !reducedMotion && navPath.textContent) {
+    gsap.to(navPath, {
+      yPercent: -100,
+      opacity: 0,
+      duration: 0.25,
+      ease: "power2.in",
+      overwrite: true,
+      onComplete: () => {
+        navPath.textContent = label;
+        gsap.fromTo(navPath, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: "expo.out" });
+      },
+    });
+  } else navPath.textContent = label;
+}
+
+function moveIndicator() {
+  const a = navLinks.find((d) => d.classList.contains("is-active"));
+  if (!a) {
+    indicator.style.opacity = 0;
+    return;
+  }
+  indicator.style.opacity = 1;
+  indicator.style.width = `${a.offsetWidth}px`;
+  indicator.style.transform = `translateX(${a.offsetLeft}px)`;
+}
+window.addEventListener("resize", moveIndicator);
+
+function closeMenu() {
+  if (!topnav.classList.contains("is-open")) return;
+  topnav.classList.remove("is-open");
+  menuBtn.setAttribute("aria-expanded", "false");
+}
+menuBtn.addEventListener("click", () => {
+  const open = !topnav.classList.contains("is-open");
+  topnav.classList.toggle("is-open", open);
+  menuBtn.setAttribute("aria-expanded", String(open));
+});
+document.addEventListener("click", (e) => {
+  if (!topnav.contains(e.target)) closeMenu();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeMenu();
+});
+
+
+// ---------------------------------------------------------
+// Springy tilt for floating windows
+// (measures once per hover, so the tilt never feeds back into itself)
+// ---------------------------------------------------------
+function attachTilt(el, target = el, { max = 6, lift = -6 } = {}) {
+  if (reducedMotion || isTouch) return;
+  const s = { x: 0, y: 0, tx: 0, ty: 0, g: 0, tg: 0, raf: 0, rect: null, sx: 0, sy: 0 };
+  const step = () => {
+    s.x += (s.tx - s.x) * 0.12;
+    s.y += (s.ty - s.y) * 0.12;
+    s.g += (s.tg - s.g) * 0.1;
+    target.style.setProperty("--tilt-x", `${(-s.y * max).toFixed(3)}deg`);
+    target.style.setProperty("--tilt-y", `${(s.x * max).toFixed(3)}deg`);
+    target.style.setProperty("--lift", `${(s.g * lift).toFixed(2)}px`);
+    target.style.setProperty("--glare", s.g.toFixed(3));
+    const moving = Math.abs(s.tx - s.x) + Math.abs(s.ty - s.y) + Math.abs(s.tg - s.g) > 0.002;
+    s.raf = moving ? requestAnimationFrame(step) : 0;
+  };
+  const kick = () => {
+    if (!s.raf) s.raf = requestAnimationFrame(step);
+  };
+  const measure = () => {
+    s.rect = el.getBoundingClientRect();
+    s.sx = window.scrollX;
+    s.sy = window.scrollY;
+  };
+  el.addEventListener("pointerenter", () => {
+    measure();
+    s.tg = 1;
+    kick();
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!s.rect) measure();
+    const left = s.rect.left - (window.scrollX - s.sx);
+    const top = s.rect.top - (window.scrollY - s.sy);
+    const px = clamp((e.clientX - left) / s.rect.width);
+    const py = clamp((e.clientY - top) / s.rect.height);
+    s.tx = (px - 0.5) * 2;
+    s.ty = (py - 0.5) * 2;
+    target.style.setProperty("--rx", `${(px * 100).toFixed(1)}%`);
+    target.style.setProperty("--ry", `${(py * 100).toFixed(1)}%`);
+    kick();
+  });
+  el.addEventListener("pointerleave", () => {
+    s.tx = 0;
+    s.ty = 0;
+    s.tg = 0;
+    s.rect = null;
+    kick();
+  });
+}
+
+// ---------------------------------------------------------
+// Typography + window reveals
+// ---------------------------------------------------------
+function splitWords(el) {
+  const text = el.textContent.trim();
+  el.setAttribute("aria-label", text);
+  el.innerHTML = text
+    .split(/\s+/)
+    .map((w) => `<span class="word" aria-hidden="true"><span>${w}</span></span>`)
+    .join(" ");
+}
+
+if (hasGsap && !reducedMotion) {
+  $$(".reveal-words").forEach((el) => {
+    splitWords(el);
+    gsap.from($$(".word > span", el), {
+      yPercent: 110,
+      duration: 1.2,
+      ease: "expo.out",
+      stagger: 0.07,
+      scrollTrigger: { trigger: el, start: "top 88%" },
+    });
+  });
+
+  $$(".reveal").forEach((el) => {
+    gsap.from(el, { y: 24, opacity: 0, duration: 1.1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 90%" } });
+  });
+
+  // Windows float up into place with a touch of perspective
+  $$(".inside .window:not([data-speed]):not([data-tilt]):not(.gcard__inner)").forEach((el) => {
+    gsap.from(el, {
+      y: 80,
+      rotateX: 8,
+      opacity: 0,
+      duration: 1.4,
+      ease: "expo.out",
+      transformPerspective: 1200,
+      scrollTrigger: { trigger: el, start: "top 92%" },
+      clearProps: "transform",
+    });
+  });
+
+  // Tilting windows rise through a CSS variable, so the hover tilt can join in at any time
+  $$("[data-tilt]").forEach((el, i) => {
+    gsap.from(el, {
+      "--rise": 90,
+      opacity: 0,
+      duration: 1.5,
+      ease: "expo.out",
+      delay: i * 0.08,
+      scrollTrigger: { trigger: el, start: "top 95%" },
+    });
+  });
+
+  // About: panels drift at different speeds (large screens only, so small screens stay tidy)
+  gsap.matchMedia().add("(min-width: 1025px)", () => {
+    $$(".about [data-speed]").forEach((el) => {
+      const s = parseFloat(el.dataset.speed) || 0;
+      gsap.fromTo(
+        el,
+        { y: () => -s * window.innerHeight },
+        {
+          y: () => s * window.innerHeight,
+          ease: "none",
+          scrollTrigger: { trigger: ".about", start: "top bottom", end: "bottom top", scrub: true, invalidateOnRefresh: true },
+        }
+      );
+    });
+  });
+  // …and simply float in elsewhere
+  gsap.matchMedia().add("(max-width: 1024px)", () => {
+    $$(".about [data-speed]").forEach((el) => {
+      gsap.from(el, { y: 60, opacity: 0, duration: 1.2, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 92%" } });
+    });
+  });
+
+  // Toolkit: chips float in from scattered depths, then settle into a clean layout
+  const tools = $$(".tool");
+  const spread = isSmall ? 90 : 240;
+  tools.forEach((t, i) => {
+    const r = (n) => (Math.sin(i * 91.7 + n * 13.3) * 43758.5453) % 1;
+    gsap.fromTo(
+      t,
+      { x: r(1) * spread, y: 100 + r(2) * 120, rotate: r(3) * 20, scale: 0.75 + Math.abs(r(4)) * 0.3, opacity: 0 },
+      {
+        x: 0,
+        y: 0,
+        rotate: 0,
+        scale: 1,
+        opacity: 1,
+        ease: "power2.out",
+        scrollTrigger: { trigger: "#toolkit", start: "top 95%", end: "top 45%", scrub: 1 },
+      }
+    );
+  });
+}
+
+// ---------------------------------------------------------
+// Welcome: depth parallax + springy tilt
+// ---------------------------------------------------------
+const depthEls = $$("[data-depth]");
+if (!reducedMotion && !isTouch) {
+  const ps = { x: 0, y: 0 };
+  const loop = () => {
+    ps.x += (pointer.x - ps.x) * 0.06;
+    ps.y += (pointer.y - ps.y) * 0.06;
+    depthEls.forEach((el) => {
+      const d = parseFloat(el.dataset.depth) || 0;
+      el.style.translate = `${(ps.x * d * 7).toFixed(2)}px ${(-ps.y * d * 5).toFixed(2)}px`;
+    });
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+$$("[data-tilt]").forEach((el) => attachTilt(el));
+
+// ---------------------------------------------------------
+// The floating gallery (bento grid)
+// ---------------------------------------------------------
+const details = window.PROJECT_DETAILS || {};
+const gallery = $("#gallery");
+const filtersEl = $("#filters");
+
+const detailKey = (p) => {
+  try {
+    return new URL(p.href, location.href).searchParams.get("id");
+  } catch (_) {
+    return null;
+  }
+};
+const isExternal = (p) => /^https?:\/\//.test(p.href);
+const pad = (n) => String(n).padStart(2, "0");
+
+let list = [];
+let batchTriggers = [];
+
+// Mixed sizes that always pack into full rows of 3
+function sizePlan(n) {
+  const A = ["big", "std", "std", "wide", "tall", "std", "std"];
+  const B = ["big is-right", "std", "std", "tall", "wide", "std", "std"];
+  const out = [];
+  const full = Math.floor(n / 7) * 7;
+  for (let i = 0; i < full; i++) out.push((Math.floor(i / 7) % 2 ? B : A)[i % 7]);
+  const tails = [[], ["full"], ["wide", "std"], ["std", "std", "std"], ["wide", "wide", "std", "std"], ["wide", "std", "std", "std", "std"], ["big", "std", "std", "std", "std", "std"]];
+  out.push(...tails[n - full]);
+  return out;
+}
+
+function cardHTML(p, i, size) {
+  const media =
+    p.media === "video"
+      ? `<video src="${p.src}" muted loop playsinline preload="none" aria-hidden="true" width="${p.w}" height="${p.h}"></video>`
+      : `<img src="${p.src}" alt="${p.alt}" loading="lazy" decoding="async" width="${p.w}" height="${p.h}" draggable="false" />`;
+  const badge = p.label ? `<span class="gcard__badge mono">${p.label}</span>` : "";
+  const ext = isExternal(p);
+  const sizes = size
+    .split(" ")
+    .map((s) => (s.startsWith("is-") ? s : `gitem--${s}`))
+    .join(" ");
+  return `
+    <li class="gitem ${sizes}">
+      <a class="gcard" href="${p.href}" ${ext ? 'target="_blank" rel="noopener noreferrer"' : ""} data-index="${i}">
+        <div class="gcard__inner glass window">
+          <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">${pad(i + 1)}_${(p.id || "").toUpperCase()}</span></header>
+          <div class="gcard__media">${media}${badge}</div>
+          <div class="gcard__info">
+            <span class="gcard__cat mono">${categoryLabels[p.category] || ""}</span>
+            <h3 class="gcard__title">${p.title.toLowerCase()}</h3>
+            <span class="gcard__go mono">${p.year}${ext ? " ↗" : ""} <span aria-hidden="true">→</span></span>
+          </div>
+        </div>
+      </a>
+    </li>`;
+}
+
+// Never crop the artwork: when an image's real shape differs from its card's window,
+// show it whole on the dark screen instead of cutting it to fill
+function fitMedia(box) {
+  const m = box.querySelector("img, video");
+  if (!m) return;
+  const w = m.naturalWidth || m.videoWidth;
+  const h = m.naturalHeight || m.videoHeight;
+  const bw = box.clientWidth;
+  const bh = box.clientHeight;
+  if (!w || !h || !bw || !bh) return;
+  const mismatch = Math.abs(Math.log((w / h) / (bw / bh)));
+  box.classList.toggle("is-fit", mismatch > 0.06);
+}
+function watchFit(box) {
+  const m = box.querySelector("img, video");
+  if (!m) return;
+  if (m.tagName === "VIDEO") {
+    if (m.readyState >= 1) fitMedia(box);
+    else m.addEventListener("loadedmetadata", () => fitMedia(box), { once: true });
+    // preload="none" videos only report their size once they load, which happens on screen
+  } else if (m.complete && m.naturalWidth) fitMedia(box);
+  else m.addEventListener("load", () => fitMedia(box), { once: true });
+}
+let fitTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(() => $$(".gcard__media", gallery).forEach(fitMedia), 200);
+});
+
+// Play videos only while they are on screen
+const videoIO =
+  "IntersectionObserver" in window
+    ? new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            const v = e.target;
+            if (e.isIntersecting && !reducedMotion) v.play().catch(() => {});
+            else v.pause();
+          }),
+        { rootMargin: "120px 0px" }
+      )
+    : null;
+
+function buildFilters() {
+  const counts = { all: projects.length };
+  categoryOrder.forEach((c) => (counts[c] = projects.filter((p) => p.category === c).length));
+  const pills = [{ key: "all", label: "All" }, ...categoryOrder.filter((c) => counts[c]).map((c) => ({ key: c, label: categoryLabels[c] }))];
+  filtersEl.innerHTML = pills
+    .map(
+      (p, i) => `<button type="button" class="filter-btn ${i === 0 ? "is-active" : ""}" data-filter="${p.key}" aria-pressed="${i === 0}">
+        <span>${p.label}</span><span class="count">${counts[p.key]}</span></button>`
+    )
+    .join("");
+  filtersEl.addEventListener("click", (e) => {
+    const b = e.target.closest(".filter-btn");
+    if (!b || b.classList.contains("is-active")) return;
+    $$(".filter-btn", filtersEl).forEach((x) => {
+      const on = x === b;
+      x.classList.toggle("is-active", on);
+      x.setAttribute("aria-pressed", String(on));
+    });
+    const old = $$(".gitem", gallery);
+    if (hasGsap && !reducedMotion && old.length) {
+      gsap.to(old, {
+        opacity: 0,
+        y: -24,
+        scale: 0.97,
+        duration: 0.35,
+        ease: "power2.in",
+        stagger: 0.015,
+        overwrite: true,
+        onComplete: () => renderGallery(b.dataset.filter, true),
+      });
+    } else renderGallery(b.dataset.filter, true);
+  });
+}
+
+function renderGallery(filter = "all", fromFilter = false) {
+  const cats = filter === "all" ? categoryOrder : [filter];
+  list = cats.flatMap((c) => projects.filter((p) => p.category === c));
+  const plan = sizePlan(list.length);
+  batchTriggers.forEach((t) => t.kill());
+  batchTriggers = [];
+  if (videoIO) $$("video", gallery).forEach((v) => videoIO.unobserve(v));
+  gallery.innerHTML = list.map((p, i) => cardHTML(p, i, plan[i])).join("");
+
+  $$(".gcard", gallery).forEach((a) => attachTilt(a, a.querySelector(".gcard__inner"), { max: 5, lift: -8 }));
+  $$(".gcard__media", gallery).forEach(watchFit);
+  if (videoIO) $$("video", gallery).forEach((v) => videoIO.observe(v));
+
+  const items = $$(".gitem", gallery);
+  if (hasGsap && !reducedMotion) {
+    gsap.set(items, { opacity: 0, y: 70, scale: 0.98 });
+    ScrollTrigger.refresh();
+    batchTriggers = ScrollTrigger.batch(items, {
+      start: "top 94%",
+      once: true,
+      onEnter: (batch) =>
+        gsap.to(batch, { opacity: 1, y: 0, scale: 1, duration: 1.3, ease: "expo.out", stagger: 0.08, overwrite: true, clearProps: "transform" }),
+    });
+    if (fromFilter) ScrollTrigger.refresh();
+  }
+}
+
+// Click: open the project window (external projects open in a new tab)
+gallery.addEventListener("click", (e) => {
+  const card = e.target.closest(".gcard");
+  if (!card) return;
+  const p = list[Number(card.dataset.index)];
+  if (!p || isExternal(p)) return;
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // let people open it in a new tab
+  e.preventDefault();
+  openProject(p, card);
+});
+
+buildFilters();
+renderGallery("all");
+
+// ---------------------------------------------------------
+// Project window (expands from the card)
+// ---------------------------------------------------------
+const modal = $("#projectModal");
+const pmWindow = $("#pmWindow");
+const pmScroll = $("#pmScroll");
+const pmBackdrop = $(".project-modal__backdrop", modal);
+let lastFocus = null;
+let openCard = null;
+
+const fixPath = (src) => (src && src.startsWith("./") ? `./projects/${src.slice(2)}` : src);
+
+function mediaEl(item, eager = false) {
+  if (item.type === "video" || /\.mp4$/i.test(item.src)) {
+    const v = document.createElement("video");
+    v.src = fixPath(item.src);
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.autoplay = !reducedMotion;
+    v.preload = "metadata";
+    return v;
+  }
+  const img = document.createElement("img");
+  img.src = fixPath(item.src);
+  img.alt = item.alt || "";
+  img.loading = eager ? "eager" : "lazy";
+  img.decoding = "async";
+  return img;
+}
+
+const sourceOf = (card) => card && card.querySelector(".gcard__inner");
+
+function openProject(p, card) {
+  if (hasGsap) gsap.killTweensOf([pmWindow, pmBackdrop]);
+  // If a previous window is still closing, finish that first
+  if (openCard && openCard !== card) sourceOf(openCard)?.classList.remove("is-source");
+
+  const key = detailKey(p);
+  const d = details[key] || {};
+  lastFocus = card;
+  openCard = card;
+
+  $("#pmFile").textContent = `${(p.id || "project").toUpperCase()}.CASE`;
+  $("#pmCategory").textContent = categoryLabels[p.category] || "";
+  $("#pmYear").textContent = p.year;
+  $("#pmTitle").textContent = (d.title || p.title).toLowerCase();
+  $("#pmDesc").innerHTML = d.description || "";
+  $("#pmTools").textContent = "";
+  $("#pmOpen").href = p.href;
+  const site = $("#pmSite");
+  if (d.website) {
+    site.href = d.website;
+    site.hidden = false;
+  } else site.hidden = true;
+
+  const media = $("#pmMedia");
+  media.innerHTML = "";
+  if (d.hero) media.appendChild(mediaEl({ src: d.hero, alt: p.alt }, true));
+  else media.appendChild(mediaEl({ type: p.media, src: p.src.replace("./projects/", "./"), alt: p.alt }, true));
+
+  const gal = $("#pmGallery");
+  gal.innerHTML = "";
+  const items = (d.gallery || []).flatMap((g) => (g.type === "marquee" ? (g.images || []).map((src) => ({ type: "image", src, size: "s" })) : [g]));
+  items.slice(0, 8).forEach((g) => {
+    const el = mediaEl(g);
+    el.dataset.size = g.size || "s";
+    gal.appendChild(el);
+  });
+
+  modal.hidden = false;
+  pmScroll.scrollTop = 0;
+  document.documentElement.style.overflow = "hidden";
+  if (lenis) lenis.stop();
+
+  const content = $$(".project-modal__content > *", modal);
+  const src = sourceOf(card);
+  if (hasGsap && !reducedMotion && src) {
+    gsap.set(pmWindow, { clearProps: "transform" });
+    const from = src.getBoundingClientRect();
+    const to = pmWindow.getBoundingClientRect();
+    src.classList.add("is-source");
+    gsap.set(pmWindow, { transformOrigin: "0 0" });
+    gsap.fromTo(
+      pmWindow,
+      { x: from.left - to.left, y: from.top - to.top, scaleX: from.width / to.width, scaleY: from.height / to.height },
+      { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.95, ease: "expo.inOut", clearProps: "transform" }
+    );
+    gsap.fromTo(pmBackdrop, { opacity: 0 }, { opacity: 1, duration: 0.7 });
+    gsap.fromTo(content, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: "expo.out", stagger: 0.07, delay: 0.5, clearProps: "transform,opacity" });
+    gsap.fromTo("#pmMedia > *", { scale: 1.15 }, { scale: 1, duration: 1.8, ease: "expo.out" });
+  }
+  $(".pm-close", modal).focus({ preventScroll: true });
+}
+
+function finishClose() {
+  modal.hidden = true;
+  document.documentElement.style.overflow = "";
+  $$("video", modal).forEach((v) => v.pause());
+  if (lenis) lenis.start();
+  if (hasGsap) gsap.set([pmWindow, pmBackdrop], { clearProps: "transform,opacity" });
+  sourceOf(openCard)?.classList.remove("is-source");
+  const f = lastFocus;
+  openCard = null;
+  lastFocus = null;
+  if (f && document.contains(f)) f.focus({ preventScroll: true });
+}
+
+function closeProject(instant = false) {
+  if (modal.hidden) return;
+  const src = sourceOf(openCard);
+  if (hasGsap) gsap.killTweensOf([pmWindow, pmBackdrop]);
+  if (!instant && hasGsap && !reducedMotion && src && document.contains(src)) {
+    gsap.set(pmWindow, { clearProps: "transform" });
+    const from = src.getBoundingClientRect();
+    const to = pmWindow.getBoundingClientRect();
+    gsap.set(pmWindow, { transformOrigin: "0 0" });
+    gsap.to(pmWindow, {
+      x: from.left - to.left,
+      y: from.top - to.top,
+      scaleX: from.width / to.width,
+      scaleY: from.height / to.height,
+      duration: 0.7,
+      ease: "expo.inOut",
+      onComplete: finishClose,
+    });
+    gsap.to(pmBackdrop, { opacity: 0, duration: 0.55 });
+  } else finishClose();
+}
+
+modal.addEventListener("click", (e) => {
+  if (e.target.closest("[data-close]")) closeProject();
+});
+document.addEventListener("keydown", (e) => {
+  if (modal.hidden) return;
+  if (e.key === "Escape") closeProject();
+  // Keep focus inside the window
+  if (e.key === "Tab") {
+    const f = $$('a[href]:not([hidden]), button, video[controls], [tabindex="0"]', pmWindow).filter((x) => x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0];
+    const last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+});
+
+// Coming back with the browser's Back button (page restored from cache):
+// never leave a window open or the scroll locked.
+window.addEventListener("pageshow", (e) => {
+  if (!e.persisted) return;
+  // a restored page must never show the title frozen mid-entrance
+  if (introTl) introTl.progress(1);
+  closeProject(true);
+  document.documentElement.style.overflow = "";
+  if (lenis) lenis.start();
+  closeMenu();
+});
+
+// ---------------------------------------------------------
+// Arriving with a hash (e.g. from a case study's "Back to the gallery" link)
+// ---------------------------------------------------------
+window.addEventListener("load", () => {
+  if (hasGsap) ScrollTrigger.refresh();
+  const id = location.hash.slice(1);
+  if (!id || id === "top") return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  setTimeout(() => {
+    if (id === "contact") scrollToTarget(contactLandingY(), true);
+    else scrollToTarget(el, true);
+  }, 50);
+});

@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="format-detection" content="telephone=no" />
-
+  <meta name="theme-color" content="#a9d5e8" />
 
   <!-- PWA -->
   <meta name="mobile-web-app-capable" content="yes" />
@@ -41,14 +41,24 @@
   <link rel="icon" type="image/png" href="./images/favicon-32x32.png" sizes="32x32" />
   <link rel="icon" type="image/png" href="./images/favicon-16x16.png" sizes="16x16" />
 
-  <!-- Preload LCP image -->
-  <link rel="preload" as="image" href="./projects/01-telepizza/telepizza-banner.webp" />
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet" />
 
-  <!-- Stylesheets -->
-  <link rel="stylesheet" href="./styles/style.css" />
-  <link rel="stylesheet" href="./styles/style_cards.css" />
-  <link rel="stylesheet" href="./styles/style_filters.css" />
-  <link rel="stylesheet" href="https://use.typekit.net/nrf8ylf.css" crossorigin>
+  <link rel="stylesheet" href="./styles/world.css" />
+
+  <!-- Three.js (ES modules, no build step) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+    }
+  }
+  </script>
 
   <!-- Structured Data -->
   <script type="application/ld+json">
@@ -74,392 +84,353 @@
   </script>
 </head>
 
-<body>
-  
- 
- 
-  <div id="preloader">
-    <img src="./images/loader.gif" alt="Loading" width="80" height="80" />
+<body class="is-loading">
+  <a class="skip-link" href="#home">Skip the intro</a>
+
+  <!-- Loader -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__window">
+      <img class="loader__gif" src="./images/loader.gif" alt="" width="1000" height="1000" fetchpriority="high" />
+      <span class="mono">BOOTING_WORLD.EXE</span>
+      <div class="loader__bar"><span id="loaderBar"></span></div>
+    </div>
   </div>
-  
 
-  <button type="button" id="myBtn-gotop" class="scroll-top-btn" aria-label="Voltar ao topo">
-    <svg class="scroll-top-btn__ring" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
-      <circle class="scroll-top-btn__ring-bg" cx="22" cy="22" r="20"></circle>
-      <circle class="scroll-top-btn__ring-progress" cx="22" cy="22" r="20"></circle>
-    </svg>
-    <svg class="scroll-top-btn__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M12 19V5M5 12l7-7 7 7"></path>
-    </svg>
-  </button>
+  <!-- The 3D world: fixed behind everything, visible during the intro and the contact scene -->
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="world-fallback" aria-hidden="true"></div>
 
-  <div id="container content" class="Homepage">
+  <!-- Top navigation: a meadow-light bar outside, the MARCO_OS menu bar inside -->
+  <header class="topnav" id="topnav">
+    <a href="#top" class="topnav__brand" data-section="top">
+      <span class="topnav__logo" aria-hidden="true">◐</span>
+      <span class="topnav__name">Marco Alpoim</span>
+    </a>
+    <p class="topnav__path mono" aria-hidden="true"><span id="navPath">THE_MEADOW — SINTRA, PT</span></p>
+    <nav class="topnav__links" id="navLinks" aria-label="Main navigation">
+      <a href="#home" class="topnav__link" data-section="home">Home</a>
+      <a href="#work" class="topnav__link" data-section="work">Work</a>
+      <a href="#about" class="topnav__link" data-section="about">About</a>
+      <a href="#experience" class="topnav__link" data-section="experience">Experience</a>
+      <a href="#contact" class="topnav__link" data-section="contact">Contact</a>
+      <span class="topnav__indicator" aria-hidden="true"></span>
+    </nav>
+    <button class="topnav__menu" id="navMenu" type="button" aria-expanded="false" aria-controls="navLinks">
+      <span class="topnav__menu-lines" aria-hidden="true"><i></i><i></i></span><span class="mono">Menu</span>
+    </button>
+  </header>
 
-    <header id="main_navBar"> 
-      <a href="./index.html" aria-current="page">
-        <span><span>Marco Alpoim</span></span></a>
-      <a href="./index.html#about" class="cv"><span><span>Curriculum</span></span></a>
-      <a href="mailto:marco.alpoim@live.com.pt" class="email"><span><span>Email</span></span></a>
-      <button id="openMenu" role="button" aria-haspopup="menu" aria-label="Open navigation menu" aria-expanded="false"
-        class="hamburger">
-        <span aria-hidden="true">
-          <span><svg width="180" height="98" viewBox="0 0 180 98" fill="none" xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true" focusable="false">
-              <g id="hamburger">
-                <rect y="20" width="180" height="10"></rect>
-                <rect y="45" width="180" height="10"></rect>
-                <rect y="70" width="180" height="10"></rect>
-              </g>
-            </svg>
-          </span>
-        </span>
-      </button>
-    </header>
-
-    <div id="menuContainer" role="dialog" aria-label="Navigation menu" aria-modal="true">
-      <div class="menu">
-        <button class="close-btn" id="closeMenu" aria-label="Close navigation menu">
-          <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-            class="feather feather-x">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-        <nav aria-label="Main navigation">
-          <a href="./index.html" aria-current="page">
-            <span>/Home</span><small>01</small></a>
-          <a href="./index.html#livework" id="closemenuonlick"><span>/MORE</span>
-            <small>02</small></a>
-          <a href="./index.html#about" id="closemenuonlick2">
-            <span>/About</span><small>03</small></a>
-        </nav>
-        <p class="location">
-          2725 - Tapada Das Mercês<br />
-          <a href="mailto:marco.alpoim@live.com.pt">EMAIL</a>
-        </p>
-        <div class="social">
-          <p><a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/marcoalpoim/">Instagram</a>
-          </p>
-          <p><a target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/marcoalpoim/">Linkedin</a>
-          </p>
-          <p><a target="_blank" rel="noopener noreferrer" href="https://www.behance.net/marco_alpoim">Behance</a></p>
-          <p><a target="_blank" rel="noopener noreferrer" href="https://marcoalpoim.github.io/Marco-Alpoim/">Portfolio
-              2023</a></p>
-        </div>
-        <p class="copyright">
-          <span>All rights reserved</span>
-          <span>2026</span>
-        </p>
-        
+  <!-- =========================================================
+       SCENE 01 + 02 — The forgotten computer / enter the screen
+       ========================================================= -->
+  <section class="hero" id="top" aria-label="Introduction">
+    <div class="hero__sticky">
+      <div class="hero__copy" id="heroCopy">
+        <p class="mono hero__eyebrow">WEB DESIGNER / UI UX / FRONT-END DEVELOPER</p>
+        <h1 class="hero__title">
+          <span class="hero__name">Marco Alpoim</span>
+          <span class="hero__tagline">Designing digital experiences<br /><em>with a little imagination.</em></span>
+        </h1>
       </div>
-    <div class="menu-overlay"></div>
-    </div>
-  
-    <!-- INTRO -->
-    <section class="intro" id="intro-section" aria-label="Introduction">
-      <div class="intro-container">
-        <div class="row-intro">
-          <span class="word-wrapper word-gap" data-final="DIGITAL"></span>
-          <span class="word-wrapper" data-final=" DESIGNER"></span>
-          <div class="banner-box">
-            <img src="./projects/01-telepizza/telepizza-banner.webp" class="banner" alt="Telepizza project banner"
-              width="800" height="500" fetchpriority="high" />
-          </div>
-        </div>
-        <div class="row-intro">
-          <span class="word-wrapper" data-final="AND"></span>
-          <div class="banner-box">
-            <img src="./projects/02-ssam/ssam-banner.webp" class="banner" alt="Sintra Street Art Mapping project banner"
-              width="800" height="500" loading="lazy" />
-          </div>
-          <span class="word-wrapper" data-final="FRONT-END"></span>
-        </div>
-        <div class="row-intro">
-          <span class="word-wrapper" data-final="DEVELOPER"></span>
-          <div class="banner-box">
-            <img src="./projects/03-computersaysno/csn-intro.png" class="banner" alt="Computer Says No project banner"
-              width="800" height="500" loading="lazy" />
-          </div>
-        </div>
-         <span class="row-break" aria-hidden="true"></span>
-  <span class="row-break" aria-hidden="true"></span>
-  <span class="row-break" aria-hidden="true"></span>
+
+      <div class="hero__meta mono" id="heroMeta" aria-hidden="true">
+        <span>SINTRA, PT</span>
+        <span id="heroCoords">38.7979° N, 9.3817° W</span>
       </div>
-    </section>
-    <!-- END INTRO -->
 
-    <div class="scroll-animation" id="onscrollremove" aria-hidden="true">
-      <div class="chevron"></div>
-      <div class="chevron"></div>
-      <div class="chevron"></div>
+      <a href="#home" class="hero__scroll mono" id="heroScroll">SCROLL TO EXPLORE <span aria-hidden="true">↓</span></a>
+
+      <div class="hero__progress" aria-hidden="true"><span id="heroProgress"></span></div>
+
+      <!-- Light bloom that carries the camera through the screen -->
+      <div class="veil veil--in" id="veilIn" aria-hidden="true"></div>
     </div>
+  </section>
 
-    <div class="index">
-      <main id="main-content" data-v-cardsmain="">
+  <!-- =========================================================
+       INSIDE THE COMPUTER
+       ========================================================= -->
+  <main class="inside" id="inside">
 
-        <div class="wrap">
-
-          <div id="filters-root"></div>
+    <!-- SCENE 04 — Welcome -->
+    <section class="welcome" id="home" aria-labelledby="welcomeTitle" data-parallax-root>
+      <!-- The powered-on screen: dark, with a faint static -->
+      <div class="screen-bg" aria-hidden="true">
+        <span class="screen-bg__static"></span>
+      </div>
+      <div class="welcome__grid">
+        <div class="welcome__headline" data-depth="0.4">
+          <p class="chip mono"><span class="chip__dot"></span>CURRENTLY EXPLORING THE DIGITAL WORLD</p>
+          <h2 id="welcomeTitle" class="display reveal-words">Hey, I'm Marco.</h2>
+          <p class="welcome__sub reveal">I turn ideas into digital experiences.</p>
         </div>
 
-        <div id="projects-root" style="display:contents"></div>
-
-        <div id="about" class="line-separator"></div>
-
-        <div class="paragraph contentslider" data-v-abouttext="" data-v-cardsmain="">
-          <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
+        <article class="glass window welcome__intro" data-depth="1" data-tilt>
+          <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">HELLO.TXT</span></header>
+          <div class="window__body">
             <p>
               Hi, I'm Marco Alpoim — a multidisciplinary designer with a background in Communication Design and Visual
-              Arts. Over the
-              past five years, I've specialized in Digital Design, Web
-              Development, UX/UI, User-Centered Design, Branding, and
-              Editorial Design, often within cultural and creative contexts.
-              My work is guided by a minimalist and pragmatic approach,
-              allowing me to navigate seamlessly between digital experiences
-              and visual storytelling. <br /><br />I'M CURRENTLY WORKING IN
-              THE DIGITAL MARKETING/ E-COMMERCE AREA AT TELEPIZZA PORTUGAL, AS
-              A MULTIDISCIPLINARY GRAPHIC DESIGNER/UX UI FRONTEND DEVELOPER.
+              Arts. Over the past five years, I've specialized in Digital Design, Web Development, UX/UI,
+              User-Centered Design, Branding, and Editorial Design, often within cultural and creative contexts.
+              My work is guided by a minimalist and pragmatic approach, allowing me to navigate seamlessly between
+              digital experiences and visual storytelling.
             </p>
           </div>
-        </div>
+        </article>
 
-        <div id="about-education" class="paragraph card" data-v-abouttext2="" data-v-cardsmain=""
-          style="padding-top: 0 !important">
-          <div class="paragraph-wrapper-image">
-            <div class="image" data-v-cardsinfoabout="">
-              <img style="top: -12% !important" src="./images/fotoperfil-marcoalpoim.webp"
-                alt="Marco Alpoim — multidisciplinary designer and front-end developer, portrait photo" loading="lazy"
-                width="500" height="600"
-                sizes="(max-width: 375px) 250px, (max-width: 768px) 300px, (max-width: 1200px) 500px, (max-width: 1500px) 750px, 1500px"
-                data-v-cardsinfoabout="" />
-            </div>
-          </div>
+        <figure class="welcome__mark" data-depth="1.6" aria-hidden="true">
+          <img src="./images/loader.gif" alt="" width="1000" height="1000" decoding="async" />
+        </figure>
 
-          <div class="paragraph-wrapper">
-            <div class="content-title">ABOUT ME <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="18" height="18" viewBox="0 0 24 24" style="opacity: 1; transform: rotate(180deg); color: rgb(255, 255, 255);"><path fill="currentColor" d="M8 8.4V16q0 .425-.288.713T7 17t-.712-.288T6 16V6q0-.425.288-.712T7 5h10q.425 0 .713.288T18 6t-.288.713T17 7H9.4l8.9 8.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z"></path></svg></div>
-            <div class="content-subtitle">
-              <p>Marco André Gomes Alpoim</p>
-              <p>Sintra, Lisboa, Portugal</p>
-              <p>Portuguese - Native <br> English - Intermediate (B1) <br>
-              Spanish - Elementary (A2)</p>              
-              
-              <p> <span><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93zM6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37z"></path></svg> <a href="https://www.linkedin.com/in/marcoalpoim/" target="_blank" rel="noopener noreferrer">/in/marcoalpoim/</a></span> </p> 
-             <p> <span> <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="24" height="24" viewBox="0 0 24 24" ><path fill="currentColor" d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.57 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"></path></svg><a href="https://github.com/Marcoalpoim" target="_blank" rel="noopener noreferrer">/github.com/Marcoalpoim</a></span> </p> 
-           
-           
-            </div>
-          
-            
-            <div class="breakline-dashed"></div>
-
-            <div class="content-title">EXPERIENCE <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="18" height="18" viewBox="0 0 24 24" style="opacity: 1; transform: rotate(180deg); color: rgb(255, 255, 255);"><path fill="currentColor" d="M8 8.4V16q0 .425-.288.713T7 17t-.712-.288T6 16V6q0-.425.288-.712T7 5h10q.425 0 .713.288T18 6t-.288.713T17 7H9.4l8.9 8.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z"></path></svg></div>
-            <div class="content-data">2024 - Now</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>Multidisciplinary Design Specialist / UX·UI & Front-End | Telepizza Portugal</p>
-            </div>
-            <div class="content-subtitle">
-              /Development and maintenance of UX/UI interfaces for the Telepizza e-commerce platform (Salesforce
-              Commerce Cloud); <br><br>
-              /Implementation of front-end components in integrated HTML, CSS, and JavaScript; <br><br>
-              /Design and production of creatives for paid media: animated HTML5 banners, display ads (Google/Xaxis
-              programmatic), Meta Ads (feed, stories, reels). <br><br>
-              /Management and visual creation of web campaigns;</div>
-
-            <div class="content-data">2018 – Now</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>Freelancer | Independent</p>
-            </div>
-            <div class="content-subtitle">Front-end projects (HTML, CSS, JavaScript), visual identity, branding,
-              editorial, digital illustration.
-            </div>
-
-            <div class="content-data">2021 - 2022</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>Intern — Digital Marketing & Communication | ANYTHINK</p>
-            </div>
-            <div class="content-subtitle">Support for digital communication
-              and graphic design projects in the context of
-              digital marketing</div>
-
-
-          </div>
-          
-        </div>
-
-        <div id="about-experience" class="paragraph2 card" data-v-abouttext2="" data-v-cardsmain="">
-          <div class="paragraph-wrapper2">
-            <div class="content-title">SKILLS <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="18" height="18" viewBox="0 0 24 24" style="opacity: 1; transform: rotate(180deg); color: rgb(255, 255, 255);"><path fill="currentColor" d="M8 8.4V16q0 .425-.288.713T7 17t-.712-.288T6 16V6q0-.425.288-.712T7 5h10q.425 0 .713.288T18 6t-.288.713T17 7H9.4l8.9 8.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z"></path></svg></div>
-
-            <div class="content-data">2018 – 2026</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>Front-End Development</p>
-            </div>
-            <div class="content-subtitle">HTML5; CSS3; JavaScript (ES6+); React.js;
-              Component-based Architecture; Git;</div>
-
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>UX/UI Design</p>
-            </div>
-            <div class="content-subtitle">Figma; Wireframing & Prototyping; Design Systems;
-              Responsive Web Design;</div>
-
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>Design & Creation</p>
-            </div>
-            <div class="content-subtitle">Photoshop; Illustrator; InDesign; After Effects;
-              Premiere Pro; Blender;</div>
-            
-          
-          <div class="breakline-dashed"></div>
-
-            <div class="content-title">EDUCATION <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="18" height="18" viewBox="0 0 24 24" style="opacity: 1; transform: rotate(180deg); color: rgb(255, 255, 255);"><path fill="currentColor" d="M8 8.4V16q0 .425-.288.713T7 17t-.712-.288T6 16V6q0-.425.288-.712T7 5h10q.425 0 .713.288T18 6t-.288.713T17 7H9.4l8.9 8.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z"></path></svg></div>
-            <!--  
-            <div class="content-data" >2014-2018</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext=""><p>12th grade in Visual Arts.</p></div>
-            <div class="content-subtitle" >Escola Secundaria da Leal da Câmara — <a href="https://www.aelc.pt/" target="_blank" rel="noopener noreferrer">https://www.aelc.pt/</a></div>
-            -->
-            <div class="content-data">2018 – 2021</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>Degree in Visual Arts &amp; Technologies.</p>
-            </div>
-            <div class="content-subtitle">Higher School of Education of Lisbon — <a href="https://www.eselx.ipl.pt/"
-                target="_blank" rel="noopener noreferrer">https://www.eselx.ipl.pt/</a>
-            </div>
-   
-            <div class="content-data">2021 – 2024</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>Master's in Communication Design.</p>
-            </div>
-            <div class="content-subtitle">Faculdade de Belas-Artes da Universidade de Lisboa —
-              <a href="https://www.belasartes.ulisboa.pt/" target="_blank"
-                rel="noopener noreferrer">https://www.belasartes.ulisboa.pt/</a>
-            </div>
-
-            <div class="content-data">2025 – 2026</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>Postgraduate degree in Web Front-End Development.</p>
-            </div>
-            <div class="content-subtitle">IADE – School of Design, Technology, and Communication
-              — <a href="https://www.iade.europeia.pt/" target="_blank"
-                rel="noopener noreferrer">https://www.iade.europeia.pt/</a></div>
-
-            <div class="breakline-dashed"></div>
-
-            <div class="content-title">NOTABLE PARTICIPATIONS <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="18" height="18" viewBox="0 0 24 24" style="opacity: 1; transform: rotate(180deg); color: rgb(255, 255, 255);"><path fill="currentColor" d="M8 8.4V16q0 .425-.288.713T7 17t-.712-.288T6 16V6q0-.425.288-.712T7 5h10q.425 0 .713.288T18 6t-.288.713T17 7H9.4l8.9 8.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z"></path></svg></div>
-
-            <div class="content-data">2019</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>Poetic Archive of the Place Exhibition.</p>
-            </div>
-            <div class="content-subtitle">Coruche Biennial — Art Trails.</div>
-
-            <div class="content-data">2021</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>Scientific Drawing / Illustration Exhibition.</p>
-            </div>
-            <div class="content-subtitle">Espaço Artes, Lisbon Polytechnic Institute.</div>
-
-            <!-- 
-            <div class="content-data">2021</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>FRONTEIRAS Exhibition.</p>
-            </div>
-            <div class="content-subtitle">Municipal Gallery of Castelo de Pirescoxe.</div>
--->
-
-            <div class="content-data">2023</div>
-            <div class="content" data-v-abouttextfont="" data-v-cardsmain="" data-v-abouttext="">
-              <p>Finalist | Red Bull DOODLE ART.</p>
-            </div>
-            <div class="content-subtitle">National Illustration Competition.</div>
+        <div class="glass window welcome__now" data-depth="2.2" data-tilt>
+          <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">STATUS</span></header>
+          <div class="window__body">
+            <p class="small">I'm currently working in the Digital Marketing / E-commerce area at Telepizza Portugal, as a
+              multidisciplinary Graphic Designer / UX UI Frontend Developer.</p>
           </div>
         </div>
 
-        <div id="livework" ontouchmove="" class="wip" style="background-color: #9e0012; --projects: 1"
-          data-v-cardstext="" data-v-cardsmain="">
-          <p class="label" data-v-cardstext="">Live</p>
-          <div class="projects" data-v-cardstext="">
-            <div class="projects__inner" data-v-cardstext="">
-              <a href="https://www.telepizza.pt/" target="_blank" rel="noopener noreferrer" tabindex="0"
-                data-color="#4f3739" class="project" data-v-cardstext="">
-                <p class="title" data-v-cardstext="">Telepizza Portugal</p>
-                <p class="subtitle" data-v-cardstext="">Digital designer, UX/UI & Frontend Developer 🍕</p>
-                <p class="year" data-v-cardstext="">2024-NOW</p>
-                <p class="index" data-v-cardstext="">01</p>
-              </a>
-              <div class="thumbnail" style="--rotation: -9.147990266787398deg; --offset: 0" data-v-cardstext="">
-                <div class="thumbnail__inner" data-v-cardstext="">
-                  <img src="./projects/01-telepizza/telepizza-banner2.webp" alt="Telepizza Portugal website thumbnail"
-                    loading="lazy" width="400" height="300" data-v-cardstext="" />
-                </div>
+        <span class="deco deco--cursor" data-depth="3.4" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <!-- SCENE 05 — The floating gallery -->
+    <section class="work" id="work" aria-labelledby="workTitle">
+      <div class="section-head">
+        <p class="mono section-head__label">02 — SELECTED_WORK/</p>
+        <h2 id="workTitle" class="display reveal-words">The floating gallery</h2>
+        <p class="section-head__sub reveal">Open any window to see the project.</p>
+      </div>
+
+      <div class="filters" id="filters" role="group" aria-label="Project filters"></div>
+
+      <ul class="gallery" id="gallery" aria-label="Projects" aria-live="polite"></ul>
+
+      <noscript>
+        <p class="noscript">Projects need JavaScript to load. You can still visit
+          <a href="https://www.behance.net/marco_alpoim">Behance</a>.</p>
+      </noscript>
+    </section>
+
+    <!-- SCENE 06 — The human behind the screen -->
+    <section class="about" id="about" aria-labelledby="aboutTitle">
+      <div class="section-head">
+        <p class="mono section-head__label">03 — ABOUT_ME.EXE</p>
+        <h2 id="aboutTitle" class="display reveal-words">The human behind the screen</h2>
+      </div>
+
+      <div class="about__desk">
+        <article class="glass window about__main" data-speed="0.04">
+          <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">ABOUT_ME.EXE</span></header>
+          <div class="about__main-body">
+            <figure class="about__photo">
+              <img src="./images/fotoperfil-marcoalpoim.webp"
+                alt="Marco Alpoim — multidisciplinary designer and front-end developer, portrait photo" width="500"
+                height="600" loading="lazy" />
+            </figure>
+            <div>
+              <p class="about__lead">
+                Hi, I'm Marco Alpoim — a multidisciplinary designer with a background in Communication Design and
+                Visual Arts.
+              </p>
+              <p>
+                Over the past five years, I've specialized in Digital Design, Web Development, UX/UI, User-Centered
+                Design, Branding, and Editorial Design, often within cultural and creative contexts. My work is guided
+                by a minimalist and pragmatic approach, allowing me to navigate seamlessly between digital experiences
+                and visual storytelling.
+              </p>
+              <p class="mono small about__now">I'M CURRENTLY WORKING IN THE DIGITAL MARKETING/ E-COMMERCE AREA AT
+                TELEPIZZA PORTUGAL, AS A MULTIDISCIPLINARY GRAPHIC DESIGNER/UX UI FRONTEND DEVELOPER.</p>
+            </div>
+          </div>
+        </article>
+
+        <aside class="glass window about__sys" data-speed="-0.06">
+          <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">SYSTEM_INFORMATION</span></header>
+          <dl class="window__body sysinfo">
+            <div><dt class="mono">NAME</dt><dd>Marco André Gomes Alpoim</dd></div>
+            <div><dt class="mono">LOCATION</dt><dd>Sintra, Lisboa, Portugal</dd></div>
+            <div><dt class="mono">LANGUAGES</dt><dd>Portuguese — Native<br />English — Intermediate (B1)<br />Spanish — Elementary (A2)</dd></div>
+            <div><dt class="mono">LINKEDIN</dt><dd><a href="https://www.linkedin.com/in/marcoalpoim/" target="_blank" rel="noopener noreferrer">/in/marcoalpoim/</a></dd></div>
+            <div><dt class="mono">GITHUB</dt><dd><a href="https://github.com/Marcoalpoim" target="_blank" rel="noopener noreferrer">/github.com/Marcoalpoim</a></dd></div>
+          </dl>
+        </aside>
+
+        <aside class="glass window about__partners" data-speed="0.09">
+          <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">PARTNERSHIPS</span></header>
+          <div class="window__body">
+            <p>Salesforce CC, sumol + compal, Red Bull, Super Bock, Häagen-Dazs, Heinz, Staples, Rock in Rio, Globant,
+              GroupM, Wavemaker, Sporting CP, SL Benfica...</p>
+            <p class="mono small muted">Partners made possible through telepizza Portugal</p>
+          </div>
+        </aside>
+
+        <aside class="glass window about__notable" data-speed="-0.03">
+          <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">NOTABLE_PARTICIPATIONS</span></header>
+          <ul class="window__body timeline">
+            <li><span class="mono">2019</span><div><strong>Poetic Archive of the Place Exhibition.</strong><p>Coruche Biennial — Art Trails.</p></div></li>
+            <li><span class="mono">2021</span><div><strong>Scientific Drawing / Illustration Exhibition.</strong><p>Espaço Artes, Lisbon Polytechnic Institute.</p></div></li>
+            <li><span class="mono">2023</span><div><strong>Finalist | Red Bull DOODLE ART.</strong><p>National Illustration Competition.</p></div></li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SCENE 07 — Experience + creative toolkit -->
+    <section class="experience" id="experience" aria-labelledby="expTitle">
+      <div class="section-head">
+        <p class="mono section-head__label">04 — CREATIVE_PROFILE</p>
+        <h2 id="expTitle" class="display reveal-words">Experience &amp; toolkit</h2>
+      </div>
+
+      <div class="exp__grid">
+        <article class="glass window exp__col">
+          <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">EXPERIENCE.LOG</span></header>
+          <ol class="window__body timeline timeline--big">
+            <li>
+              <span class="mono">2024 — Now</span>
+              <div>
+                <strong>Multidisciplinary Design Specialist / UX·UI &amp; Front-End | Telepizza Portugal</strong>
+                <ul class="dash">
+                  <li>Development and maintenance of UX/UI interfaces for the Telepizza e-commerce platform (Salesforce Commerce Cloud);</li>
+                  <li>Implementation of front-end components in integrated HTML, CSS, and JavaScript;</li>
+                  <li>Design and production of creatives for paid media: animated HTML5 banners, display ads (Google/Xaxis programmatic), Meta Ads (feed, stories, reels).</li>
+                  <li>Management and visual creation of web campaigns;</li>
+                </ul>
               </div>
+            </li>
+            <li>
+              <span class="mono">2018 — Now</span>
+              <div><strong>Freelancer | Independent</strong><p>Front-end projects (HTML, CSS, JavaScript), visual identity, branding, editorial, digital illustration.</p></div>
+            </li>
+            <li>
+              <span class="mono">2021 — 2022</span>
+              <div><strong>Intern — Digital Marketing &amp; Communication | ANYTHINK</strong><p>Support for digital communication and graphic design projects in the context of digital marketing</p></div>
+            </li>
+          </ol>
+        </article>
+
+        <article class="glass window exp__col">
+          <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">EDUCATION.LOG</span></header>
+          <ol class="window__body timeline timeline--big">
+            <li><span class="mono">2018 — 2021</span><div><strong>Degree in Visual Arts &amp; Technologies.</strong><p>Higher School of Education of Lisbon — <a href="https://www.eselx.ipl.pt/" target="_blank" rel="noopener noreferrer">eselx.ipl.pt</a></p></div></li>
+            <li><span class="mono">2021 — 2024</span><div><strong>Master's in Communication Design.</strong><p>Faculdade de Belas-Artes da Universidade de Lisboa — <a href="https://www.belasartes.ulisboa.pt/" target="_blank" rel="noopener noreferrer">belasartes.ulisboa.pt</a></p></div></li>
+            <li><span class="mono">2025 — 2026</span><div><strong>Postgraduate degree in Web Front-End Development.</strong><p>IADE – School of Design, Technology, and Communication — <a href="https://www.iade.europeia.pt/" target="_blank" rel="noopener noreferrer">iade.europeia.pt</a></p></div></li>
+          </ol>
+        </article>
+      </div>
+
+      <div class="toolkit" id="toolkit">
+        <p class="mono section-head__label toolkit__label">CREATIVE_TOOLKIT — 2018 – 2026</p>
+        <div class="toolkit__groups">
+          <div class="toolkit__group">
+            <h3 class="toolkit__title"><span class="mono">01</span> Front-End Development</h3>
+            <ul class="toolkit__chips">
+              <li class="tool">HTML5</li><li class="tool">CSS3</li><li class="tool">JavaScript (ES6+)</li>
+              <li class="tool">React.js</li><li class="tool">Component-based Architecture</li><li class="tool">Git</li>
+            </ul>
+          </div>
+          <div class="toolkit__group">
+            <h3 class="toolkit__title"><span class="mono">02</span> UX/UI Design</h3>
+            <ul class="toolkit__chips">
+              <li class="tool">Figma</li><li class="tool">Wireframing &amp; Prototyping</li>
+              <li class="tool">Design Systems</li><li class="tool">Responsive Web Design</li>
+            </ul>
+          </div>
+          <div class="toolkit__group">
+            <h3 class="toolkit__title"><span class="mono">03</span> Design &amp; Creation</h3>
+            <ul class="toolkit__chips">
+              <li class="tool">Photoshop</li><li class="tool">Illustrator</li><li class="tool">InDesign</li>
+              <li class="tool">After Effects</li><li class="tool">Premiere Pro</li><li class="tool">Blender</li>
+            </ul>
+          </div>
+        </div>
+        <a class="glass window toolkit__live" href="https://www.telepizza.pt/" target="_blank" rel="noopener noreferrer">
+          <div class="toolkit__live-media">
+            <img src="./projects/01-telepizza/telepizza-banner2.webp" alt="Telepizza Portugal website thumbnail"
+              width="400" height="300" loading="lazy" />
+          </div>
+          <div class="toolkit__live-side">
+            <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">LIVE_WORK</span><span class="live-dot" aria-hidden="true"></span></header>
+            <div class="window__body">
+              <p class="mono small">2024 — NOW</p>
+              <p class="toolkit__live-title">Telepizza Portugal</p>
+              <p class="small">Digital designer, UX/UI &amp; Frontend Developer 🍕</p>
+              <span class="toolkit__live-go mono">VISIT THE LIVE SITE <span aria-hidden="true">↗</span></span>
             </div>
           </div>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       SCENE 08 — Back to nature
+       ========================================================= -->
+  <section class="contact" id="contact" aria-labelledby="contactTitle">
+    <div class="contact__sticky">
+      <div class="veil veil--out" id="veilOut" aria-hidden="true"></div>
+
+      <div class="contact__copy" id="contactCopy">
+        <p class="mono section-head__label">05 — SEE_YOU_OUTSIDE</p>
+        <h2 id="contactTitle" class="display">Let's create<br /><em>something beautiful.</em></h2>
+        <p class="contact__sub">Have an idea in mind? Let's bring it to life.</p>
+      </div>
+
+      <div class="glass window contact__panel" id="contactPanel">
+        <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">CONTACT.APP</span></header>
+        <div class="window__body">
+          <a class="cta" href="mailto:marco.alpoim@live.com.pt">LET'S TALK <span class="cta__arrow" aria-hidden="true">↗</span></a>
+          <a class="contact__email" href="mailto:marco.alpoim@live.com.pt">marco.alpoim@live.com.pt</a>
+          <ul class="contact__links">
+            <li><a href="https://www.linkedin.com/in/marcoalpoim/" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/Marcoalpoim" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://www.behance.net/marco_alpoim" target="_blank" rel="noopener noreferrer">Behance <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://www.instagram.com/marcoalpoim/" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://marcoalpoim.github.io/Marco-Alpoim/portefolio2024marcoalpoim.pdf" target="_blank" rel="noopener noreferrer">Portfolio 2023 <span aria-hidden="true">↗</span></a></li>
+          </ul>
+          <p class="mono small muted">2725 - Tapada Das Mercês · Sintra, Portugal</p>
         </div>
+      </div>
 
-        <div class="recognition" data-v-cardstext2="" data-v-cardsmain="">
-       
-
-          <div class="partnerships" data-v-cardstext2="">
-            <p class="label" data-v-cardstext2="">Partnerships</p>
-            <p class="content" data-v-cardstext2="">
-              Salesforce CC, sumol + compal, Red Bull, Super Bock, Häagen-Dazs, Heinz, Staples, Rock in Rio, Globant, GroupM, Wavemaker,
-              Sporting CP, SL Benfica...<br /><span class="disclamers">Partners made possible through telepizza
-                Portugal</span>
-            </p>
-            <p class="index" data-v-cardstext2="">02</p>
-          </div>
-
-          <div class="social" data-v-cardstext2="">
-            <p class="label" data-v-cardstext2="">Social</p>
-            <div class="content" data-v-cardstext2="">
-              <ul data-v-cardstext2="">
-                <li data-v-cardstext2=""><a href="https://www.linkedin.com/in/marcoalpoim/" target="_blank"
-                    rel="noopener noreferrer">Linkedin</a></li>
-                 <li data-v-cardstext2=""><a href="https://github.com/Marcoalpoim" target="_blank"
-                    rel="noopener noreferrer">GitHub</a></li>
-                <li data-v-cardstext2=""><a href="https://www.behance.net/marco_alpoim" target="_blank"
-                    rel="noopener noreferrer">Behance</a></li>
-                <li data-v-cardstext2=""><a href="https://www.instagram.com/marcoalpoim/" target="_blank"
-                    rel="noopener noreferrer">Instagram</a></li>
-                <li data-v-cardstext2="">Or reach out via <a href="mailto:marco.alpoim@live.com.pt">email</a></li>
-              </ul>
-
-            </div>
-            <p class="index" data-v-cardstext2="">03</p>
-          </div>
-        </div>
-      </main>
-
-
-
-
-
-
-
-      <footer data-v-footertext="" data-v-cardsmain="">
-        <div class="social" data-v-footertext="">
-        
-          <p><a target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/marcoalpoim/">Linkedin</a></p>
-          <p><a target="_blank" rel="noopener noreferrer" href="https://github.com/Marcoalpoim">GITHUB</a></p>
-          <p><a target="_blank" rel="noopener noreferrer" href="https://marcoalpoim.github.io/Marco-Alpoim/portefolio2024marcoalpoim.pdf">Portfolio 2023</a></p>
-         <p><a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/marcoalpoim/">Instagram</a></p>
-        </div>
-        <p class="copyright">
-          <span>All rights reserved</span>
-          <span>2026</span>
-        </p>
+      <footer class="footer mono">
+        <span>All rights reserved</span>
+        <span>© <span id="year">2026</span> Marco Alpoim</span>
       </footer>
-
     </div>
+  </section>
+
+  <!-- Project expansion (floating window) -->
+  <div class="project-modal" id="projectModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle" hidden>
+    <div class="project-modal__backdrop" data-close></div>
+    <article class="project-modal__window glass" id="pmWindow">
+      <header class="window__bar">
+        <span class="window__dots"><i></i><i></i><i></i></span>
+        <span class="mono" id="pmFile">PROJECT</span>
+        <button class="pm-close" type="button" data-close aria-label="Close project">✕</button>
+      </header>
+      <div class="project-modal__scroll" id="pmScroll" data-lenis-prevent>
+        <div class="project-modal__media" id="pmMedia"></div>
+        <div class="project-modal__content">
+          <div class="pm-meta mono"><span id="pmCategory"></span><span id="pmYear"></span></div>
+          <h3 class="display pm-title" id="pmTitle"></h3>
+          <div class="pm-desc" id="pmDesc"></div>
+          <p class="pm-tools" id="pmTools"></p>
+          <div class="pm-actions">
+            <a class="cta cta--dark" id="pmOpen" href="#">View case study <span class="cta__arrow" aria-hidden="true">→</span></a>
+            <a class="link-btn" id="pmSite" href="#" target="_blank" rel="noopener noreferrer" hidden>Website ↗</a>
+          </div>
+          <div class="pm-gallery" id="pmGallery"></div>
+        </div>
+      </div>
+    </article>
   </div>
 
-
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="scripts/script.js"></script>
-  <script type="module" src="scripts/render-projects.js"></script>
+  <script src="./scripts/project-details.js"></script>
+  <script type="module" src="./scripts/world/main.js"></script>
 </body>
 
 </html>
