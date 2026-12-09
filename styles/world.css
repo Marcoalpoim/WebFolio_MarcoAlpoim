@@ -2205,11 +2205,6 @@ body.nav-dark .topnav__link.is-active {
   text-align: center;
 }
 
-.loader__gif {
-  width: clamp(220px, 30vw, 340px);
-  margin-bottom: -24px;
-  height: auto;
-}
 
 .loader__window .mono {
   font-size: 0.66rem;
@@ -2559,7 +2554,7 @@ body.nav-dark .topnav__link.is-active {
 }
 
 .loader__gif {
-  width: clamp(220px, 30vw, 340px);
+  width: clamp(100px, 30vw, 150px);
 }
 
 /* =========================================================
@@ -2684,10 +2679,7 @@ body.nav-dark .topnav {
   line-height: 0.84;
 }
 
-.hero__tagline {
-  margin-top: 18px;
-}
-
+ 
 .hero__eyebrow {
   margin-bottom: 16px;
 }
@@ -2707,4 +2699,54 @@ body.nav-dark .topnav {
 @media (max-width: 720px) {
   .hero__copy { top: auto; bottom: 84px; }
   .hero__scroll { right: auto; left: var(--gutter); bottom: 28px; }
+}
+
+/* New boot logo: its background already matches the screen, so no round edge mask
+   (the mask would clip the corners of the tall monogram) */
+.loader__gif {
+  -webkit-mask-image: none;
+  mask-image: none;
+  margin-bottom: -8px;
+}
+
+/* =========================================================
+   Content width: at most 1200px, centred (the gutter grows on wide screens);
+   on mobile the content is full width with 16px either side
+   ========================================================= */
+:root {
+  --content-max: 1200px;
+  --gutter: max(clamp(24px, 4vw, 48px), calc((100vw - var(--content-max)) / 2));
+}
+
+@media (max-width: 720px) {
+  :root {
+    --gutter: 16px;
+  }
+}
+
+/* these already sit inside the gutter, so the gutter alone limits their width now */
+.section-head {
+  max-width: none;
+}
+
+/* Inside the 1200px column the hero title keeps its 1440px size (two lines) on wider screens */
+.hero__name {
+  font-size: clamp(3.4rem, 9.6vw, 8.6rem);
+}
+
+/* Project filters: a sideways-scrolling row when the buttons don't fit (phones, small tablets) */
+.filters {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scroll-padding-inline: var(--gutter);
+  padding-block: 2px; /* room for the button borders */
+}
+
+/* keeps the right-hand gutter when scrolled to the end (flex rows drop trailing padding) */
+.filters::after {
+  content: "";
+  flex: 0 0 1px;
 }

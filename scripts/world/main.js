@@ -144,14 +144,69 @@ function webglAvailable() {
   }
 }
 
+// Which graphics chip? Integrated GPUs (Intel UHD/Iris, AMD "Radeon Graphics" APUs) get a
+// lighter scene; software rendering (hardware acceleration off) gets the lightest.
+function detectGpu() {
+  const info = { name: "unknown", software: false, integrated: false };
+  try {
+    const c = document.createElement("canvas");
+    const strict = c.getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+    if (!strict) info.software = true;
+    const gl = strict || document.createElement("canvas").getContext("webgl2");
+    if (gl) {
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      info.name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    }
+  } catch (_) {
+    /* keep defaults */
+  }
+  const n = info.name.toLowerCase();
+  if (/swiftshader|llvmpipe|softpipe|software|basic render/.test(n)) info.software = true;
+  if (/intel|uhd|iris|hd graphics|radeon\(tm\) graphics|radeon graphics|vega \d+ graphics|mali|adreno|powervr/.test(n)) info.integrated = true;
+  return info;
+}
+
+// Add ?debug to the URL to see what the 3D scene is doing on this machine
+function showDebug(gpu) {
+  const box = document.createElement("pre");
+  box.style.cssText =
+    "position:fixed;left:12px;bottom:12px;z-index:999;margin:0;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.78);color:#9f9;font:11px/1.5 monospace;pointer-events:none;max-width:420px;white-space:pre-wrap";
+  document.body.appendChild(box);
+  let frames = 0;
+  let last = performance.now();
+  const tick = (now) => {
+    frames++;
+    if (now - last > 500) {
+      const s = world.getStats();
+      box.textContent =
+        `page fps   ${Math.round((frames * 1000) / (now - last))}\n` +
+        `3D fps     ${s.fps || "—"} (moving frames)\n` +
+        `gpu        ${gpu.name}${gpu.software ? "  [SOFTWARE]" : ""}\n` +
+        `tier       ${s.tier}   quality level ${s.level}/4\n` +
+        `pixels     ${s.megapixels} MP  (dpr ${s.dpr})\n` +
+        `grass      ${s.grass}   shadows ${s.shadows}   msaa ${s.antialias}`;
+      frames = 0;
+      last = now;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 async function bootWorld() {
   if (!webglAvailable()) throw new Error("no webgl2");
   setLoad(0.35);
   const { createWorld } = await import("./scene.js");
   setLoad(0.6);
+  const gpu = detectGpu();
   const cores = navigator.hardwareConcurrency || 4;
-  const tier = isSmall || isTouch || cores <= 4 ? "low" : "high";
+  // CPU cores say little about graphics: pick the level from the GPU itself
+  let tier = "high";
+  if (isSmall || isTouch || cores <= 4 || gpu.software) tier = "low";
+  else if (gpu.integrated) tier = "mid";
   world = await createWorld($("#world"), { tier, reducedMotion });
+  if (new URLSearchParams(location.search).has("debug")) showDebug(gpu);
   setLoad(0.95);
   world.start();
   // if the loader already lifted (slow device fallback), start the opening shot now
@@ -325,12 +380,12 @@ const indicator = $(".topnav__indicator", topnav);
 const navPath = $("#navPath");
 const menuBtn = $("#navMenu");
 const NAV_LABELS = {
-  top: "THE_MEADOW — SINTRA, PT",
-  home: "MARCO_OS / 01 — HOME",
-  work: "MARCO_OS / 02 — SELECTED_WORK",
-  about: "MARCO_OS / 03 — ABOUT_ME.EXE",
-  experience: "MARCO_OS / 04 — CREATIVE_PROFILE",
-  contact: "05 — SEE_YOU_OUTSIDE",
+  top: "SINTRA, PT",
+  home: "HOME",
+  work: "SELECTED_WORK",
+  about: "ABOUT_ME.EXE",
+  experience: "CREATIVE_PROFILE",
+  contact: "SEE_YOU_OUTSIDE",
 };
 const innerIds = ["experience", "about", "work", "home"];
 let activeId = null;

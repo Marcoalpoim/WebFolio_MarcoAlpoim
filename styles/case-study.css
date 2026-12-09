@@ -464,3 +464,8 @@ body.case::before,
 html.case-html {
   background: var(--screen-2);
 }
+
+/* The page gutter already keeps the content within 1200px */
+.case-body {
+  max-width: none;
+}

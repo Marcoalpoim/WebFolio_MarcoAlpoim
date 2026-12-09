@@ -626,7 +626,147 @@ function buildComputer(maxAniso) {
     r.rotation.set(rand(), rand() * 6, rand());
   });
 
+  group.add(buildPizza());
+
   return { group, glass, screen, screenMat, reflection, keyboard: kb, missingKeys: missing, meshes, plasticMats };
+}
+
+// ---------------------------------------------------------
+// A slice of pizza left on top of the monitor; the tip hangs over the right edge and droops
+// (all coordinates are in the computer's own space: top at y 1.42, right side at x 0.5, front face at z 0.55)
+// ---------------------------------------------------------
+function buildPizza() {
+  const pizza = new THREE.Group();
+  const R = 0.52; // tip to crust
+  const A = 0.36; // half angle of the slice
+  const TOP = 1.422;
+  const tip = new THREE.Vector2(0.69, 0.4); // (x, z)
+  const yaw = 1.3; // tip points right, a little towards the front
+  const cs = Math.cos(yaw);
+  const sn = Math.sin(yaw);
+  const EDGE = 0.47; // where the monitor's top starts rounding off on the right
+
+  // slice space (r from the tip, angle a, height h) -> computer space, with the droop over the edge
+  const place = (r, a, h, out = new THREE.Vector3()) => {
+    const lx = r * Math.sin(a);
+    const lz = -r * Math.cos(a);
+    const x = tip.x + lx * cs + lz * sn;
+    const z = tip.y - lx * sn + lz * cs;
+    // past the edge the slice folds down the right side over a soft bend, then hangs straight
+    const over = Math.max(0, x - EDGE);
+    const arcLen = Math.min(over, BEND * MAX_FOLD);
+    const phi = arcLen / BEND;
+    const rest = over - arcLen;
+    const bx = EDGE + BEND * Math.sin(phi) + rest * Math.cos(MAX_FOLD);
+    const by = TOP - BEND * (1 - Math.cos(phi)) - rest * Math.sin(MAX_FOLD);
+    place.fold = phi;
+    return out.set(bx + h * Math.sin(phi), by + h * Math.cos(phi), z);
+  };
+  const BEND = 0.1;
+  const MAX_FOLD = 1.2; // radians: the hanging part leans ~70° down
+  const noise = (r, a) => Math.sin(r * 41 + a * 13) * Math.sin(a * 37 - r * 23) * 0.5 + 0.5;
+
+  // Body: cheese top, dough underside and the two cut sides, in one mesh with vertex colours
+  const NR = 16;
+  const NA = 10;
+  const verts = [];
+  const cols = [];
+  const idx = [];
+  const v = new THREE.Vector3();
+  const cheese = new THREE.Color("#f0b23e");
+  const browned = new THREE.Color("#c4772c");
+  const sauce = new THREE.Color("#b9402a");
+  const dough = new THREE.Color("#d9a25e");
+  const c = new THREE.Color();
+  const grid = (heightAt, colorAt, flip) => {
+    const base = verts.length / 3;
+    for (let i = 0; i <= NR; i++) {
+      for (let j = 0; j <= NA; j++) {
+        const r = (i / NR) * R;
+        const a = (j / NA - 0.5) * 2 * A;
+        place(r, a, heightAt(r, a), v);
+        verts.push(v.x, v.y, v.z);
+        colorAt(r, a, c);
+        cols.push(c.r, c.g, c.b);
+      }
+    }
+    for (let i = 0; i < NR; i++) {
+      for (let j = 0; j < NA; j++) {
+        const p = base + i * (NA + 1) + j;
+        const q = p + NA + 1;
+        if (flip) idx.push(p, p + 1, q, p + 1, q + 1, q);
+        else idx.push(p, q, p + 1, p + 1, q, q + 1);
+      }
+    }
+  };
+  const cheeseH = (r, a) => 0.017 + 0.004 * noise(r, a);
+  grid(cheeseH, (r, a, out) => {
+    const n = noise(r * 1.7 + 3, a * 1.3);
+    out.copy(cheese).lerp(browned, Math.max(0, n - 0.55) * 1.6);
+    const side = Math.abs(a) / A; // a little sauce showing at the cut edges
+    if (side > 0.86) out.lerp(sauce, (side - 0.86) * 4);
+  }, true);
+  grid(() => 0, (r, a, out) => out.copy(dough).multiplyScalar(0.9 + 0.1 * noise(r, a)), false);
+  // the two cut sides
+  [-A, A].forEach((a, k) => {
+    const base = verts.length / 3;
+    for (let i = 0; i <= NR; i++) {
+      const r = (i / NR) * R;
+      [0, cheeseH(r, a)].forEach((h, top) => {
+        place(r, a, h, v);
+        verts.push(v.x, v.y, v.z);
+        c.copy(top ? sauce : dough);
+        cols.push(c.r, c.g, c.b);
+      });
+    }
+    for (let i = 0; i < NR; i++) {
+      const p = base + i * 2;
+      if (k === 1) idx.push(p, p + 2, p + 1, p + 1, p + 2, p + 3);
+      else idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2);
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const body = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }));
+  body.castShadow = true;
+  body.receiveShadow = true;
+  pizza.add(body);
+
+  // Crust along the outer arc
+  const arc = [];
+  for (let j = 0; j <= 14; j++) arc.push(place(R - 0.012, (j / 14 - 0.5) * 2 * A * 1.02, 0.014));
+  const crust = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc), 32, 0.026, 8),
+    new THREE.MeshStandardMaterial({ color: "#c98c45", roughness: 0.75 })
+  );
+  crust.castShadow = true;
+  crust.receiveShadow = true;
+  pizza.add(crust);
+
+  // Pepperoni, sitting on the cheese (and following the droop)
+  const pepMat = new THREE.MeshStandardMaterial({ color: "#a8331f", roughness: 0.5 });
+  const pepGeo = new THREE.CylinderGeometry(1, 1, 1, 18);
+  [[0.1, 0.02, 0.026], [0.2, -0.18, 0.034], [0.23, 0.17, 0.032], [0.34, 0.0, 0.036], [0.37, -0.25, 0.03], [0.36, 0.26, 0.03]].forEach(([r, a, s]) => {
+    const pep = new THREE.Mesh(pepGeo, pepMat);
+    place(r, a, cheeseH(r, a) + 0.003, pep.position);
+    // tilt with the fold
+    pep.rotation.set(0, 0, -place.fold);
+    pep.scale.set(s, 0.006, s);
+    pep.castShadow = true;
+    pizza.add(pep);
+  });
+
+  // A drip of cheese hanging from the tip
+  const drip = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ color: "#f2b640", roughness: 0.5 }));
+  place(0.012, 0, 0.004, drip.position);
+  drip.position.y -= 0.022;
+  drip.scale.set(0.011, 0.026, 0.011);
+  pizza.add(drip);
+
+  return pizza;
 }
 
 // ---------------------------------------------------------
@@ -693,17 +833,28 @@ function buildFlowers(count, windUniforms, placer) {
 // World
 // ---------------------------------------------------------
 export async function createWorld(canvas, opts = {}) {
-  const tier = opts.tier || "high"; // "high" | "low"
+  const tier = opts.tier || "high"; // "high" (dedicated GPU) | "mid" (integrated GPU) | "low" (phones, software rendering)
   const reducedMotion = !!opts.reducedMotion;
   const low = tier === "low";
+  const mid = tier === "mid";
+  // Pixels per frame are the main cost: cap them per tier, whatever the monitor size
+  const PIXEL_BUDGET = low ? 1.1e6 : mid ? 1.8e6 : 3.0e6;
+  const DPR_CAP = low ? 1 : mid ? 1.25 : 1.5;
+  let qualityScale = 1; // lowered step by step by adaptQuality()
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
+    // MSAA is costly on integrated GPUs and hardly visible on high-density screens
+    antialias: !low && !mid && (window.devicePixelRatio || 1) < 1.5,
     powerPreference: "high-performance",
     alpha: false,
   });
-  let dpr = Math.min(window.devicePixelRatio || 1, low ? 1 : 1.5);
+  const pickDpr = () => {
+    const px = window.innerWidth * window.innerHeight;
+    const byBudget = Math.sqrt(PIXEL_BUDGET / Math.max(px, 1));
+    return Math.max(0.5, Math.min(window.devicePixelRatio || 1, DPR_CAP, byBudget) * qualityScale);
+  };
+  let dpr = pickDpr();
   renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping;
@@ -959,7 +1110,7 @@ export async function createWorld(canvas, opts = {}) {
       }`,
   });
 
-  const GRASS = low ? 14000 : 32000;
+  const GRASS = low ? 14000 : mid ? 20000 : 32000;
   const grass = new THREE.InstancedMesh(bladeGeo, grassMat, GRASS);
   grass.frustumCulled = false;
   const m4 = new THREE.Matrix4();
@@ -1027,7 +1178,7 @@ export async function createWorld(canvas, opts = {}) {
   }
 
   // ---- Flowers: meadow + a few growing out of the keyboard ----
-  const FLOWERS = low ? 1000 : 2400;
+  const FLOWERS = low ? 1000 : mid ? 1600 : 2400;
   const missing = computer.missingKeys.map((p) => p.clone().applyMatrix4(computer.keyboard.matrixWorld));
   const flowers = buildFlowers(FLOWERS, windUniforms, (i) => {
     if (i < missing.length * 2) {
@@ -1058,7 +1209,7 @@ export async function createWorld(canvas, opts = {}) {
   scene.add(screenLight);
 
   // ---- Pollen ----
-  const POLLEN = low ? 100 : 200;
+  const POLLEN = low ? 100 : mid ? 140 : 200;
   const pollenGeo = new THREE.BufferGeometry();
   const pollenBase = new Float32Array(POLLEN * 3);
   const pollenPos = new Float32Array(POLLEN * 3);
@@ -1214,7 +1365,6 @@ export async function createWorld(canvas, opts = {}) {
   let blinkTimer = 0;
   let blinkOn = true;
   let frameTimes = [];
-  let adapted = false;
 
   function update(dt) {
     if (!reducedMotion) elapsed += dt;
@@ -1308,6 +1458,7 @@ export async function createWorld(canvas, opts = {}) {
   function resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    dpr = pickDpr();
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     if (composer) {
@@ -1323,23 +1474,35 @@ export async function createWorld(canvas, opts = {}) {
     state.dirty = true;
   }
 
+  // Keeps watching while the camera moves: every ~45 moving frames, if the median frame
+  // is slower than ~45 fps, step the quality down (resolution, then grass, then shadows).
+  let level = 0;
+  let fpsNow = 0;
   function adaptQuality(dt) {
-    if (adapted || reducedMotion) return;
+    if (reducedMotion) return;
     frameTimes.push(dt);
-    if (frameTimes.length < 90) return;
+    if (frameTimes.length < 45) return;
     frameTimes.sort((a, b) => a - b);
     const median = frameTimes[Math.floor(frameTimes.length / 2)];
-    adapted = true;
-    if (median > 1 / 40) {
-      // Struggling: lower resolution, drop depth of field and shadows
-      dpr = 1;
-      if (bokeh) {
-        composer.removePass(bokeh);
-        bokeh = null;
-      }
-      sun.castShadow = false;
-      resize();
+    frameTimes = [];
+    fpsNow = Math.round(1 / median);
+    if (median <= 1 / 45 || level >= 4) return;
+    level++;
+    if (level === 1) qualityScale = 0.85;
+    if (level === 2) {
+      qualityScale = 0.72;
+      grass.count = Math.floor(GRASS * 0.6);
     }
+    if (level === 3) {
+      sun.castShadow = false;
+      renderer.shadowMap.enabled = false;
+      qualityScale = 0.62;
+    }
+    if (level === 4) {
+      qualityScale = 0.5;
+      grass.count = Math.floor(GRASS * 0.4);
+    }
+    resize();
   }
 
   let raf = 0;
@@ -1389,6 +1552,12 @@ export async function createWorld(canvas, opts = {}) {
   render();
 
   return {
+    // numbers for the ?debug overlay
+    getStats() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      return { tier, level, fps: fpsNow, dpr: +dpr.toFixed(2), megapixels: +((w * dpr * h * dpr) / 1e6).toFixed(2), grass: grass.count, shadows: sun.castShadow, antialias: renderer.getContextAttributes().antialias };
+    },
     // the opening crane shot: called when the loader lifts
     playIntro() {
       if (state.craneFrom < 0) state.craneFrom = performance.now();
