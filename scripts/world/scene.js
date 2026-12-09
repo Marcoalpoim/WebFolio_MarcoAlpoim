@@ -129,15 +129,16 @@ function addWind(material, uniforms, bendExpr) {
 // ---------------------------------------------------------
 const MOODS = {
   day: {
-    skyTop: new THREE.Color("#5fa6d6"),
-    skyHorizon: new THREE.Color("#d3e9ee"),
+    skyTop: new THREE.Color("#4a91cb"),
+    skyHorizon: new THREE.Color("#d5e3df"),
     skyBottom: new THREE.Color("#b9d3c4"),
-    sunColor: new THREE.Color("#fff1d6"),
-    sunDir: new THREE.Vector3(0.55, 0.75, 0.65).normalize(),
-    sunIntensity: 2.6,
+    sunColor: new THREE.Color("#ffe2b6"),
+    // late afternoon: low, warm, from the front-right — a key light on the computer, long shadows
+    sunDir: new THREE.Vector3(0.74, 0.46, 0.42).normalize(),
+    sunIntensity: 3.1,
     hemiSky: new THREE.Color("#d6ecff"),
     hemiGround: new THREE.Color("#55703a"),
-    hemiIntensity: 1.15,
+    hemiIntensity: 0.95,
     grassBase: new THREE.Color("#2c4a1c"),
     grassTip: new THREE.Color("#a3c96c"),
     tint: new THREE.Color("#ffffff"),
@@ -702,7 +703,7 @@ export async function createWorld(canvas, opts = {}) {
     powerPreference: "high-performance",
     alpha: false,
   });
-  let dpr = Math.min(window.devicePixelRatio || 1, low ? 1 : 1.25);
+  let dpr = Math.min(window.devicePixelRatio || 1, low ? 1 : 1.5);
   renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping;
@@ -793,11 +794,11 @@ export async function createWorld(canvas, opts = {}) {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(MOODS.day.sunColor, MOODS.day.sunIntensity);
   sun.castShadow = !low;
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -3;
-  sun.shadow.camera.right = 3;
-  sun.shadow.camera.top = 3;
-  sun.shadow.camera.bottom = -3;
+  sun.shadow.mapSize.set(2048, 2048); // the shadow map is static, so a sharper one costs almost nothing
+  sun.shadow.camera.left = -5;
+  sun.shadow.camera.right = 5;
+  sun.shadow.camera.top = 5;
+  sun.shadow.camera.bottom = -5;
   sun.shadow.camera.near = 0.5;
   sun.shadow.camera.far = 40;
   sun.shadow.bias = -0.0004;
@@ -989,7 +990,10 @@ export async function createWorld(canvas, opts = {}) {
     const nearZone = Math.hypot(x, z - 0.6) < 2.0;
     // taller tufts and shorter patches so the meadow isn't a flat carpet
     const tuft = 0.7 + 0.6 * (fbm(x * 0.45 + 11, z * 0.45 - 5) * 0.5 + 0.5);
-    const h = (nearZone ? rr(0.05, 0.17) : near ? rr(0.12, 0.32) : rr(0.25, 0.62)) * (nearZone ? 1 : tuft);
+    let h = (nearZone ? rr(0.05, 0.17) : near ? rr(0.12, 0.32) : rr(0.25, 0.62)) * (nearZone ? 1 : tuft);
+    // around the opening camera the blades stay under the lens: they frame the bottom of the shot
+    const camD = Math.hypot(x - 1.9, z - 6.2);
+    if (camD < 1.6) h = Math.min(h, 0.22 + camD * 0.2);
     eul.set(rr(-0.22, 0.22), rand() * Math.PI * 2, rr(-0.22, 0.22));
     m4.compose(v.set(x, y - 0.02, z), q.setFromEuler(eul), sc.set(rr(0.7, 1.7), h, 1));
     grass.setMatrixAt(gi++, m4);
@@ -1091,12 +1095,13 @@ export async function createWorld(canvas, opts = {}) {
 
   const introTimes = [0, 0.3, 0.56, 0.8, 1];
   const introPos = new THREE.CatmullRomCurve3(
-    [P(3.5, gy + 1.45, 7.6), P(2.3, gy + 1.38, 4.9), P(0.9, gy + 1.2, 3.0), P(0, S.y, 1.65), P(0, S.y, S.z + 0.07)].map(keepAbove),
+    // starts low in the grass, looking slightly up at the computer against the sky
+    [P(1.9, gy + 0.6, 6.2), P(1.4, gy + 0.82, 4.3), P(0.7, gy + 1.0, 2.8), P(0, S.y, 1.65), P(0, S.y, S.z + 0.07)].map(keepAbove),
     false,
     "centripetal"
   );
   const introLook = new THREE.CatmullRomCurve3(
-    [P(-0.2, gy + 0.85, 0), P(0, gy + 0.95, 0), P(0, S.y, 0.3), S.clone(), P(0, S.y, S.z - 1)],
+    [P(-0.12, gy + 1.02, 0), P(0, gy + 1.0, 0), P(0, S.y, 0.3), S.clone(), P(0, S.y, S.z - 1)],
     false,
     "centripetal"
   );
@@ -1145,6 +1150,8 @@ export async function createWorld(canvas, opts = {}) {
     active: true,
     sunset: 0,
     dirty: true,
+    crane: reducedMotion ? 0 : 1, // opening crane shot: 1 = high and far, eases to 0 when the site opens
+    craneFrom: -1,
   };
 
   let screenMode = "intro";
@@ -1186,6 +1193,21 @@ export async function createWorld(canvas, opts = {}) {
   // Frame
   // ---------------------------------------------------------
   const camPos = new THREE.Vector3();
+  let baseFov = 40;
+  let restFov = 29;
+  let fovMix = 0;
+  // Lens: a longer lens at rest, the normal one for the flight. At rest the frame is also
+  // shifted down (like a shift lens), so the computer sits high above the title
+  // while the camera keeps its low, looking-up angle.
+  function applyLens() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.fov = lerp(restFov, baseFov, fovMix);
+    const shift = (1 - fovMix) * (w / h < 0.8 ? 0.1 : 0.16) * h;
+    if (shift > 0.5) camera.setViewOffset(w, h, 0, shift, w, h);
+    else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
   const camLook = new THREE.Vector3();
   const clock = new THREE.Clock();
   let elapsed = 0;
@@ -1219,6 +1241,22 @@ export async function createWorld(canvas, opts = {}) {
     }
     camPos.x += state.pointerSmooth.x * 0.25 * rest;
     camPos.y += state.pointerSmooth.y * 0.12 * rest;
+    // opening crane: from high and wide down into the grass
+    if (state.craneFrom >= 0 && state.crane > 0) {
+      const t = Math.min(1, (performance.now() - state.craneFrom) / 3600);
+      state.crane = 1 - (1 - Math.pow(1 - t, 3));
+    }
+    const cr = intro ? state.crane * rest : 0;
+    camPos.x += cr * 1.3;
+    camPos.y += cr * 1.25;
+    camPos.z += cr * 2.8;
+    camLook.y += cr * 0.15;
+    // a long lens at rest, the normal one for the flight
+    const mix = intro ? smoothstep(0.02, 0.5, p) : 1;
+    if (Math.abs(mix - fovMix) > 1e-4) {
+      fovMix = mix;
+      applyLens();
+    }
     camera.position.copy(camPos);
     camera.lookAt(camLook);
 
@@ -1278,8 +1316,10 @@ export async function createWorld(canvas, opts = {}) {
     }
     camera.aspect = w / h;
     // A slightly wider lens on tall screens keeps the computer framed
-    camera.fov = w / h < 0.8 ? 52 : 40;
-    camera.updateProjectionMatrix();
+    // the flight uses this lens; at rest a longer lens (smaller angle) frames the computer like a film shot
+    baseFov = w / h < 0.8 ? 52 : 40;
+    restFov = w / h < 0.8 ? 46 : 29;
+    applyLens();
     state.dirty = true;
   }
 
@@ -1312,6 +1352,7 @@ export async function createWorld(canvas, opts = {}) {
     if (!state.active) return;
     const settling =
       state.dirty ||
+      (state.craneFrom >= 0 && state.crane > 0) ||
       Math.abs(state.target - state.current) > 0.0001 ||
       state.pointerSmooth.distanceToSquared(state.pointer) > 1e-6;
     if (reducedMotion && !settling) return;
@@ -1348,6 +1389,11 @@ export async function createWorld(canvas, opts = {}) {
   render();
 
   return {
+    // the opening crane shot: called when the loader lifts
+    playIntro() {
+      if (state.craneFrom < 0) state.craneFrom = performance.now();
+      state.dirty = true;
+    },
     start() {
       clock.getDelta();
       if (!raf) loop();

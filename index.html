@@ -92,7 +92,7 @@
   <div class="loader" id="loader" aria-hidden="true">
     <div class="loader__window">
       <video class="loader__gif" src="./images/loader.mp4" width="480" height="480" autoplay muted loop playsinline aria-hidden="true"></video>
-      <span class="mono">BOOTING_WORLD.EXE</span>
+      <span class="mono">READY?</span>
       <div class="loader__bar"><span id="loaderBar"></span></div>
     </div>
   </div>
@@ -107,7 +107,7 @@
       <span class="topnav__logo" aria-hidden="true">◐</span>
       <span class="topnav__name">Marco Alpoim</span>
     </a>
-    <p class="topnav__path mono" aria-hidden="true"><span id="navPath">THE_MEADOW — SINTRA, PT</span></p>
+    <p class="topnav__path mono" aria-hidden="true"><span id="navPath">SINTRA | PT</span></p>
     <nav class="topnav__links" id="navLinks" aria-label="Main navigation">
       <a href="#home" class="topnav__link" data-section="home">Home</a>
       <a href="#work" class="topnav__link" data-section="work">Work</a>
@@ -129,13 +129,13 @@
       <div class="hero__copy" id="heroCopy">
         <p class="mono hero__eyebrow">WEB DESIGNER / UI UX / FRONT-END DEVELOPER</p>
         <h1 class="hero__title">
-          <span class="hero__name">Marco Alpoim</span>
-          <span class="hero__tagline">Designing digital experiences<br /><em>with a little imagination.</em></span>
+          <span class="hero__name">ALL THINGS DIGITAL DESIGNER</span>
+          <span class="hero__tagline">Designing digital <br /><em>with imagination.</em></span>
         </h1>
       </div>
 
       <div class="hero__meta mono" id="heroMeta" aria-hidden="true">
-        <span>SINTRA, PT</span>
+        <span>SINTRA | PT</span>
         <span id="heroCoords">38.7979° N, 9.3817° W</span>
       </div>
 
@@ -156,13 +156,16 @@
     <!-- SCENE 04 — Welcome -->
     <section class="welcome" id="home" aria-labelledby="welcomeTitle" data-parallax-root>
       <div class="welcome__grid">
+           <figure class="welcome__mark" data-depth="1.6" aria-hidden="true">
+          <video src="./images/loader.mp4" poster="./images/loader-poster.webp" width="480" height="480" muted loop playsinline preload="none" data-inview></video>
+        </figure>
         <div class="welcome__headline" data-depth="0.4">
           <p class="chip mono"><span class="chip__dot"></span>CURRENTLY EXPLORING THE DIGITAL WORLD</p>
           <h2 id="welcomeTitle" class="display welcome__role" aria-label="Digital Designer | UX/UI, Web Design &amp; Front-End Development">
             <span class="role__line role__line--big" aria-hidden="true">Digital Designer</span>
-            <span class="role__line role__line--small" aria-hidden="true"><span class="role__bar">|</span> UX/UI, Web Design &amp; Front-End Development</span>
+            <span class="role__line role__line--small" aria-hidden="true"> UX/UI, Web Design &amp; Front-End Development</span>
           </h2>
-          <p class="welcome__sub reveal">I turn ideas into digital experiences.</p>
+         
         </div>
 
         <article class="glass window welcome__intro" data-depth="1" data-tilt>
@@ -178,10 +181,8 @@
           </div>
         </article>
 
-        <figure class="welcome__mark" data-depth="1.6" aria-hidden="true">
-          <video src="./images/loader.mp4" poster="./images/loader-poster.webp" width="480" height="480" muted loop playsinline preload="none" data-inview></video>
-        </figure>
-
+     
+<!--  
         <div class="glass window welcome__now" data-depth="2.2" data-tilt>
           <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">STATUS</span></header>
           <div class="window__body">
@@ -189,7 +190,7 @@
               multidisciplinary Graphic Designer / UX UI Frontend Developer.</p>
           </div>
         </div>
-
+-->
         <span class="deco deco--cursor" data-depth="3.4" aria-hidden="true"></span>
       </div>
     </section>

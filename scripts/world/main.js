@@ -35,6 +35,7 @@ function finishLoading() {
   setLoad(1);
   setTimeout(() => {
     document.body.classList.remove("is-loading");
+    if (world) world.playIntro();
     // the boot animation is hidden now: stop decoding it
     const bootVideo = document.querySelector(".loader__gif");
     if (bootVideo) setTimeout(() => bootVideo.pause(), 1200);
@@ -153,6 +154,8 @@ async function bootWorld() {
   world = await createWorld($("#world"), { tier, reducedMotion });
   setLoad(0.95);
   world.start();
+  // if the loader already lifted (slow device fallback), start the opening shot now
+  if (loaded) world.playIntro();
 }
 
 bootWorld()
@@ -212,6 +215,7 @@ function onFrame() {
     const exit = smoothstep(0.05, 0.13, p);
     heroCopy.style.setProperty("--exit", exit.toFixed(4));
     heroCopy.style.opacity = fade;
+    hero.style.setProperty("--hero-fade", fade.toFixed(3));
     heroCopy.style.transform = `translate3d(0, ${-p * 120}px, 0)`;
     heroCopy.style.visibility = fade <= 0.001 ? "hidden" : "visible";
     heroMeta.style.opacity = fade * 0.7;
