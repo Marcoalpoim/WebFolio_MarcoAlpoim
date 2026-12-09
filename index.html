@@ -45,9 +45,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
 
+  <link rel="preload" href="./font/FormulaCondensed-Bold.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="./styles/world.css" />
 
   <!-- Three.js (ES modules, no build step) -->
@@ -90,7 +91,7 @@
   <!-- Loader -->
   <div class="loader" id="loader" aria-hidden="true">
     <div class="loader__window">
-      <img class="loader__gif" src="./images/loader.gif" alt="" width="1000" height="1000" fetchpriority="high" />
+      <video class="loader__gif" src="./images/loader.mp4" width="480" height="480" autoplay muted loop playsinline aria-hidden="true"></video>
       <span class="mono">BOOTING_WORLD.EXE</span>
       <div class="loader__bar"><span id="loaderBar"></span></div>
     </div>
@@ -154,14 +155,13 @@
 
     <!-- SCENE 04 — Welcome -->
     <section class="welcome" id="home" aria-labelledby="welcomeTitle" data-parallax-root>
-      <!-- The powered-on screen: dark, with a faint static -->
-      <div class="screen-bg" aria-hidden="true">
-        <span class="screen-bg__static"></span>
-      </div>
       <div class="welcome__grid">
         <div class="welcome__headline" data-depth="0.4">
           <p class="chip mono"><span class="chip__dot"></span>CURRENTLY EXPLORING THE DIGITAL WORLD</p>
-          <h2 id="welcomeTitle" class="display reveal-words">Hey, I'm Marco.</h2>
+          <h2 id="welcomeTitle" class="display welcome__role" aria-label="Digital Designer | UX/UI, Web Design &amp; Front-End Development">
+            <span class="role__line role__line--big" aria-hidden="true">Digital Designer</span>
+            <span class="role__line role__line--small" aria-hidden="true"><span class="role__bar">|</span> UX/UI, Web Design &amp; Front-End Development</span>
+          </h2>
           <p class="welcome__sub reveal">I turn ideas into digital experiences.</p>
         </div>
 
@@ -179,7 +179,7 @@
         </article>
 
         <figure class="welcome__mark" data-depth="1.6" aria-hidden="true">
-          <img src="./images/loader.gif" alt="" width="1000" height="1000" decoding="async" />
+          <video src="./images/loader.mp4" poster="./images/loader-poster.webp" width="480" height="480" muted loop playsinline preload="none" data-inview></video>
         </figure>
 
         <div class="glass window welcome__now" data-depth="2.2" data-tilt>

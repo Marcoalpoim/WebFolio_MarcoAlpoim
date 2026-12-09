@@ -35,6 +35,9 @@ function finishLoading() {
   setLoad(1);
   setTimeout(() => {
     document.body.classList.remove("is-loading");
+    // the boot animation is hidden now: stop decoding it
+    const bootVideo = document.querySelector(".loader__gif");
+    if (bootVideo) setTimeout(() => bootVideo.pause(), 1200);
     introIn();
   }, 250);
 }
@@ -165,7 +168,12 @@ bootWorld()
 let lastMode = "intro";
 let worldMode = null;
 let worldProg = -1;
+let frameKey = "";
 function onFrame() {
+  // Nothing scrolled or resized since the last frame: skip all reads and style writes
+  const key = `${window.scrollY}|${window.innerWidth}|${window.innerHeight}|${document.documentElement.scrollHeight}`;
+  if (key === frameKey) return;
+  frameKey = key;
   const vh = window.innerHeight;
   const hr = hero.getBoundingClientRect();
   const ir = inside.getBoundingClientRect();
@@ -484,6 +492,31 @@ if (hasGsap && !reducedMotion) {
     gsap.from(el, { y: 24, opacity: 0, duration: 1.1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 90%" } });
   });
 
+  // Home: the role rises letter by letter, in a staggered wave.
+  // It plays each time you arrive inside the computer, and resets when you go back to the meadow.
+  const role = $(".welcome__role");
+  if (role) {
+    $$(".role__line", role).forEach((line) => {
+      const bar = line.querySelector(".role__bar");
+      const text = line.textContent.replace("|", "").trim();
+      line.innerHTML =
+        (bar ? `<span class="role__mask"><span class="role__ch role__bar">|</span></span> ` : "") +
+        text
+          .split(" ")
+          .map((w) => `<span class="role__word">${[...w].map((c) => `<span class="role__mask"><span class="role__ch">${c}</span></span>`).join("")}</span>`)
+          .join(" ");
+    });
+    const chars = $$(".role__ch", role);
+    gsap.set(chars, { yPercent: 115, rotate: 6 });
+    gsap
+      .timeline({
+        paused: true,
+        scrollTrigger: { trigger: role, start: "top 85%", toggleActions: "play none none reset" },
+      })
+      .to($$(".role__line--big .role__ch", role), { yPercent: 0, rotate: 0, duration: 1.3, ease: "expo.out", stagger: 0.04 }, 0)
+      .to($$(".role__line--small .role__ch", role), { yPercent: 0, rotate: 0, duration: 1.1, ease: "expo.out", stagger: 0.012 }, 0.45);
+  }
+
   // Windows float up into place with a touch of perspective
   $$(".inside .window:not([data-speed]):not([data-tilt]):not(.gcard__inner)").forEach((el) => {
     gsap.from(el, {
@@ -557,18 +590,32 @@ if (hasGsap && !reducedMotion) {
 // Welcome: depth parallax + springy tilt
 // ---------------------------------------------------------
 const depthEls = $$("[data-depth]");
-if (!reducedMotion && !isTouch) {
+const homeSection = document.getElementById("home");
+if (!reducedMotion && !isTouch && depthEls.length) {
+  // Runs only while Home is on screen, and sleeps once the windows have settled
   const ps = { x: 0, y: 0 };
-  const loop = () => {
-    ps.x += (pointer.x - ps.x) * 0.06;
-    ps.y += (pointer.y - ps.y) * 0.06;
+  let visible = false;
+  let raf = 0;
+  const step = () => {
+    raf = 0;
+    const dx = pointer.x - ps.x;
+    const dy = pointer.y - ps.y;
+    ps.x += dx * 0.06;
+    ps.y += dy * 0.06;
     depthEls.forEach((el) => {
       const d = parseFloat(el.dataset.depth) || 0;
       el.style.translate = `${(ps.x * d * 7).toFixed(2)}px ${(-ps.y * d * 5).toFixed(2)}px`;
     });
-    requestAnimationFrame(loop);
+    if (visible && (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001)) raf = requestAnimationFrame(step);
   };
-  requestAnimationFrame(loop);
+  const wake = () => {
+    if (visible && !raf) raf = requestAnimationFrame(step);
+  };
+  window.addEventListener("pointermove", wake, { passive: true });
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    wake();
+  }).observe(homeSection);
 }
 $$("[data-tilt]").forEach((el) => attachTilt(el));
 
@@ -592,35 +639,35 @@ const pad = (n) => String(n).padStart(2, "0");
 let list = [];
 let batchTriggers = [];
 
-// Mixed sizes that always pack into full rows of 3
-function sizePlan(n) {
-  const A = ["big", "std", "std", "wide", "tall", "std", "std"];
-  const B = ["big is-right", "std", "std", "tall", "wide", "std", "std"];
-  const out = [];
-  const full = Math.floor(n / 7) * 7;
-  for (let i = 0; i < full; i++) out.push((Math.floor(i / 7) % 2 ? B : A)[i % 7]);
-  const tails = [[], ["full"], ["wide", "std"], ["std", "std", "std"], ["wide", "wide", "std", "std"], ["wide", "std", "std", "std", "std"], ["big", "std", "std", "std", "std", "std"]];
-  out.push(...tails[n - full]);
-  return out;
+// Three card sizes, chosen from each artwork's real shape so the image can fill the card:
+//   large  — featured work (full width when landscape, 2×2 when portrait)
+//   medium — landscape work, a wide 2×1 window
+//   small  — portrait / square work, a 1×1 window
+function cardSize(p) {
+  const ar = p.ar || 1;
+  const featured = p.type === "featured";
+  if (featured) return ar >= 1.2 ? "xl" : "l";
+  return ar >= 1.2 ? "m" : "s";
 }
 
-function cardHTML(p, i, size) {
+// Light versions for the grid (the originals still open in the project window)
+const cardSrc = (src) => (/\.(png|webp|jpe?g)$/i.test(src) ? src.replace(/\.(png|webp|jpe?g)$/i, "-card.webp") : src);
+const posterSrc = (src) => src.replace(/\.mp4$/i, "-card.webp");
+
+function cardHTML(p, i) {
+  const size = cardSize(p);
   const media =
     p.media === "video"
-      ? `<video src="${p.src}" muted loop playsinline preload="none" aria-hidden="true" width="${p.w}" height="${p.h}"></video>`
-      : `<img src="${p.src}" alt="${p.alt}" loading="lazy" decoding="async" width="${p.w}" height="${p.h}" draggable="false" />`;
+      ? `<video src="${p.src}" poster="${posterSrc(p.src)}" muted loop playsinline preload="none" aria-hidden="true"></video>`
+      : `<img src="${cardSrc(p.src)}" alt="${p.alt}" loading="lazy" decoding="async" width="${p.w}" height="${p.h}" draggable="false" />`;
   const badge = p.label ? `<span class="gcard__badge mono">${p.label}</span>` : "";
   const ext = isExternal(p);
-  const sizes = size
-    .split(" ")
-    .map((s) => (s.startsWith("is-") ? s : `gitem--${s}`))
-    .join(" ");
   return `
-    <li class="gitem ${sizes}">
+    <li class="gitem gitem--${size}" style="--ar:${Math.min(1.8, Math.max(0.8, p.ar || 1))}">
       <a class="gcard" href="${p.href}" ${ext ? 'target="_blank" rel="noopener noreferrer"' : ""} data-index="${i}">
-        <div class="gcard__inner glass window">
-          <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">${pad(i + 1)}_${(p.id || "").toUpperCase()}</span></header>
-          <div class="gcard__media">${media}${badge}</div>
+        <div class="gcard__inner">
+          <div class="gcard__media">${media}</div>
+          <span class="gcard__num mono">${pad(i + 1)}</span>${badge}
           <div class="gcard__info">
             <span class="gcard__cat mono">${categoryLabels[p.category] || ""}</span>
             <h3 class="gcard__title">${p.title.toLowerCase()}</h3>
@@ -630,35 +677,6 @@ function cardHTML(p, i, size) {
       </a>
     </li>`;
 }
-
-// Never crop the artwork: when an image's real shape differs from its card's window,
-// show it whole on the dark screen instead of cutting it to fill
-function fitMedia(box) {
-  const m = box.querySelector("img, video");
-  if (!m) return;
-  const w = m.naturalWidth || m.videoWidth;
-  const h = m.naturalHeight || m.videoHeight;
-  const bw = box.clientWidth;
-  const bh = box.clientHeight;
-  if (!w || !h || !bw || !bh) return;
-  const mismatch = Math.abs(Math.log((w / h) / (bw / bh)));
-  box.classList.toggle("is-fit", mismatch > 0.06);
-}
-function watchFit(box) {
-  const m = box.querySelector("img, video");
-  if (!m) return;
-  if (m.tagName === "VIDEO") {
-    if (m.readyState >= 1) fitMedia(box);
-    else m.addEventListener("loadedmetadata", () => fitMedia(box), { once: true });
-    // preload="none" videos only report their size once they load, which happens on screen
-  } else if (m.complete && m.naturalWidth) fitMedia(box);
-  else m.addEventListener("load", () => fitMedia(box), { once: true });
-}
-let fitTimer = 0;
-window.addEventListener("resize", () => {
-  clearTimeout(fitTimer);
-  fitTimer = setTimeout(() => $$(".gcard__media", gallery).forEach(fitMedia), 200);
-});
 
 // Play videos only while they are on screen
 const videoIO =
@@ -673,6 +691,9 @@ const videoIO =
         { rootMargin: "120px 0px" }
       )
     : null;
+
+// Other looping videos (the monogram on Home) also play only while on screen
+if (videoIO) document.querySelectorAll("video[data-inview]").forEach((v) => videoIO.observe(v));
 
 function buildFilters() {
   const counts = { all: projects.length };
@@ -711,14 +732,12 @@ function buildFilters() {
 function renderGallery(filter = "all", fromFilter = false) {
   const cats = filter === "all" ? categoryOrder : [filter];
   list = cats.flatMap((c) => projects.filter((p) => p.category === c));
-  const plan = sizePlan(list.length);
   batchTriggers.forEach((t) => t.kill());
   batchTriggers = [];
   if (videoIO) $$("video", gallery).forEach((v) => videoIO.unobserve(v));
-  gallery.innerHTML = list.map((p, i) => cardHTML(p, i, plan[i])).join("");
+  gallery.innerHTML = list.map((p, i) => cardHTML(p, i)).join("");
 
   $$(".gcard", gallery).forEach((a) => attachTilt(a, a.querySelector(".gcard__inner"), { max: 5, lift: -8 }));
-  $$(".gcard__media", gallery).forEach(watchFit);
   if (videoIO) $$("video", gallery).forEach((v) => videoIO.observe(v));
 
   const items = $$(".gitem", gallery);

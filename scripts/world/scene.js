@@ -235,15 +235,15 @@ function createScreen() {
     ctx.fillText(outro ? "GOODBYE.TXT" : "HELLO.TXT", wx + 120, wy + 32);
 
     ctx.fillStyle = `rgb(${ink})`;
-    ctx.font = '400 128px "Instrument Serif", Georgia, serif';
+    ctx.font = '700 140px "Formula Condensed", "Arial Narrow", sans-serif';
     ctx.textBaseline = "alphabetic";
-    const headline = outro ? "See you outside." : "Hey, I'm Marco.";
+    const headline = outro ? "See you outside." : "Digital Designer";
     ctx.fillText(headline, wx + 64, wy + 280);
     const hw = ctx.measureText(headline).width;
     if (blink) ctx.fillRect(wx + 76 + hw, wy + 186, 10, 104);
 
-    ctx.font = '500 36px "Manrope", system-ui, sans-serif';
-    ctx.fillText(outro ? "Let's create something beautiful." : "I turn ideas into digital experiences.", wx + 68, wy + 360);
+    ctx.font = '500 32px "Inter", Arial, sans-serif';
+    ctx.fillText(outro ? "Let's create something beautiful." : "UX/UI, Web Design & Front-End Development", wx + 68, wy + 360);
 
     ctx.font = '500 18px "IBM Plex Mono", monospace';
     ctx.fillStyle = `rgba(${ink},0.6)`;
@@ -702,13 +702,14 @@ export async function createWorld(canvas, opts = {}) {
     powerPreference: "high-performance",
     alpha: false,
   });
-  let dpr = Math.min(window.devicePixelRatio || 1, low ? 1.25 : 1.5);
+  let dpr = Math.min(window.devicePixelRatio || 1, low ? 1 : 1.25);
   renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = !low;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
   const scene = new THREE.Scene();
@@ -957,7 +958,7 @@ export async function createWorld(canvas, opts = {}) {
       }`,
   });
 
-  const GRASS = low ? 16000 : 42000;
+  const GRASS = low ? 14000 : 32000;
   const grass = new THREE.InstancedMesh(bladeGeo, grassMat, GRASS);
   grass.frustumCulled = false;
   const m4 = new THREE.Matrix4();
@@ -1163,6 +1164,8 @@ export async function createWorld(canvas, opts = {}) {
     sun.intensity = lerp(a.sunIntensity, b.sunIntensity, t);
     sun.position.copy(skyUniforms.uSunDir.value).multiplyScalar(14).add(computer.group.position);
     sun.target.position.copy(computer.group.position);
+    // nothing that casts a shadow moves, so the shadow map is only redrawn when the light changes
+    renderer.shadowMap.needsUpdate = true;
     hemi.color.copy(a.hemiSky).lerp(b.hemiSky, t);
     hemi.groundColor.copy(a.hemiGround).lerp(b.hemiGround, t);
     hemi.intensity = lerp(a.hemiIntensity, b.hemiIntensity, t);
@@ -1257,13 +1260,6 @@ export async function createWorld(canvas, opts = {}) {
       bokeh.uniforms.aperture.value = dof * 0.00045;
     }
 
-    // Blink the cursor on the screen
-    blinkTimer += dt;
-    if (blinkTimer > 0.55 && !reducedMotion) {
-      blinkTimer = 0;
-      blinkOn = !blinkOn;
-      redrawScreen(blinkOn);
-    }
   }
 
   function render() {
@@ -1307,16 +1303,26 @@ export async function createWorld(canvas, opts = {}) {
   }
 
   let raf = 0;
+  // Full frame rate while the camera is travelling; when everything has settled
+  // only the wind moves, so 30 fps is plenty (roughly halves the GPU work at rest)
+  let idleAcc = 0;
   function loop() {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(clock.getDelta(), 0.1);
     if (!state.active) return;
-    const moving = !reducedMotion || state.dirty || Math.abs(state.target - state.current) > 0.0001;
-    if (!moving) return;
-    update(dt);
+    const settling =
+      state.dirty ||
+      Math.abs(state.target - state.current) > 0.0001 ||
+      state.pointerSmooth.distanceToSquared(state.pointer) > 1e-6;
+    if (reducedMotion && !settling) return;
+    idleAcc = Math.min(idleAcc + dt, 0.1);
+    if (!settling && idleAcc < 1 / 31) return;
+    const step = idleAcc;
+    idleAcc = 0;
+    update(step);
     render();
     state.dirty = false;
-    adaptQuality(dt);
+    if (settling) adaptQuality(dt);
   }
 
   window.addEventListener("resize", resize);

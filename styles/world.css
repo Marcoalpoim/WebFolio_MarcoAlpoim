@@ -3,6 +3,14 @@
    Design system + layout for the homepage
    ========================================================= */
 
+@font-face {
+  font-family: "Formula Condensed";
+  src: url("../font/FormulaCondensed-Bold.woff2") format("woff2"), url("../font/FormulaCondensed-Bold.woff") format("woff");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Palette */
   --forest: #172b20;
@@ -20,14 +28,14 @@
   --in-mid: #e4eee2;
   --in-bottom: #f7e6cf;
 
-  /* Home: the powered-on screen (keep in sync with the 3D screen in scene.js) */
+  /* Home: the powered-on screen */
   --screen: #101413;
   --screen-2: #161d1a;
   --screen-ink: #ece8dc;
 
   /* Type */
-  --serif: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
-  --sans: "Manrope", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Formula Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --sans: "Inter", Arial, "Helvetica Neue", sans-serif;
   --mono: "IBM Plex Mono", "Space Mono", ui-monospace, monospace;
 
   /* Glass */
@@ -40,7 +48,7 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.65, 0, 0.35, 1);
 
-  --gutter: clamp(20px, 8vw, 150px);
+  --gutter: clamp(20px, 12vw, 150px);
 }
 
 *,
@@ -578,14 +586,14 @@ body.is-loading .hero__scroll {
   font-family: var(--serif);
   font-size: clamp(3.6rem, 10.5vw, 10.5rem);
   line-height: 0.86;
-  letter-spacing: -0.02em;
+  letter-spacing: 0em;
   text-transform: uppercase;
   text-shadow: 0 2px 40px rgba(255, 255, 255, 0.45);
 }
 
 .hero__tagline {
   display: block;
-  margin-top: 22px;
+  margin-top: 5px;
   font-family: var(--sans);
   font-size: clamp(1.05rem, 1.6vw, 1.35rem);
   font-weight: 500;
@@ -747,7 +755,7 @@ body.is-loading .hero__scroll {
 /* Word-by-word reveal */
 .word {
   display: inline-block;
-  overflow: hidden;
+ overflow: hidden;
   vertical-align: top;
   padding-bottom: 0.08em;
 }
@@ -1775,6 +1783,8 @@ body.nav-dark .topnav__link.is-active {
   }
   .topnav.is-open { background: rgba(255, 255, 255, 0.78); }
   .topnav.is-open .topnav__links { max-height: 360px; opacity: 1; padding: 6px 0 4px; }
+  /* the closed menu wraps to a hidden second row: no row gap, so the bar keeps even padding */
+  .topnav { row-gap: 0; }
   .topnav__link { padding: 13px 12px; font-size: 1.05rem; border-radius: 16px; }
   .topnav__link.is-active { background: rgba(255, 255, 255, 0.9); }
   .topnav__indicator { display: none; }
@@ -2341,35 +2351,310 @@ body.nav-dark .topnav__link.is-active {
   background: transparent;
 }
 
-/* Whole artwork, mounted on the dark screen (set by main.js when the shapes differ) */
-.gcard__media.is-fit img,
-.gcard__media.is-fit video {
-  object-fit: contain;
-  padding: clamp(8px, 1vw, 14px);
-  transform: none;
-}
-
-.gcard:hover .gcard__media.is-fit img,
-.gcard:hover .gcard__media.is-fit video {
-  transform: scale(1.025);
-}
 
 .project-modal__media img,
 .project-modal__media video {
   object-fit: contain;
 }
 
-/* Mobile (one column): each card takes the artwork's own shape, so nothing is cut or boxed */
-@media (max-width: 720px) {
-  .gcard__media {
-    aspect-ratio: auto;
-  }
+/* =========================================================
+   Gallery: three card sizes, the artwork fills every card
+   (sizes come from each image's shape — see cardSize() in main.js)
+   ========================================================= */
+.gallery {
+  --ggap: clamp(14px, 1.6vw, 24px);
+  gap: var(--ggap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* a small card is a little taller than wide, like most of the artwork */
+  grid-auto-rows: min(560px, calc((100vw - 2 * var(--gutter) - 2 * var(--ggap)) / 3 * 1.1));
+}
 
-  .gcard__media img,
-  .gcard__media video {
-    position: relative;
-    height: auto;
-    max-height: 75vh;
-    object-fit: contain;
+.gitem--s { grid-column: span 1; grid-row: span 1; }
+.gitem--m { grid-column: span 2; grid-row: span 1; }
+.gitem--l { grid-column: span 2; grid-row: span 2; }
+.gitem--xl { grid-column: 1 / -1; grid-row: span 2; }
+
+.gcard__inner {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #1c221f;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  will-change: auto;
+}
+
+.gcard:hover .gcard__inner,
+.gcard:focus-visible .gcard__inner {
+  background: #1c221f;
+  box-shadow: 0 30px 50px -34px rgba(0, 0, 0, 0.9);
+}
+
+.gcard__media {
+  position: absolute;
+  inset: 0;
+  background: none;
+}
+
+.gcard__media img,
+.gcard__media video {
+  object-fit: cover;
+  transform: none;
+  transition: transform 1.2s var(--ease-out);
+}
+
+.gcard:hover .gcard__media img,
+.gcard:hover .gcard__media video {
+  transform: scale(1.04);
+}
+
+.gcard__badge,
+.gcard__num {
+  position: absolute;
+  top: 14px;
+  z-index: 1;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(12, 15, 14, 0.72);
+  color: var(--screen-ink);
+  font-size: 0.58rem;
+}
+
+.gcard__badge { left: 14px; }
+.gcard__num { right: 14px; }
+
+/* Title over the image, on a soft dark fade so it stays readable */
+.gcard__info {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  padding: 56px 20px 18px;
+  color: var(--screen-ink);
+  background: linear-gradient(to top, rgba(10, 13, 12, 0.88), rgba(10, 13, 12, 0.5) 55%, rgba(10, 13, 12, 0));
+}
+
+.gcard__cat {
+  opacity: 0.75;
+}
+
+.gcard__title {
+  font-size: clamp(1.5rem, 2vw, 2.1rem);
+}
+
+.gitem--l .gcard__title,
+.gitem--xl .gcard__title {
+  font-size: clamp(2rem, 3.4vw, 3.4rem);
+}
+
+@media (max-width: 1024px) {
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: calc((100vw - 2 * var(--gutter) - var(--ggap)) / 2 * 1.1);
   }
+  .gitem--m,
+  .gitem--xl { grid-column: 1 / -1; grid-row: span 1; }
+  .gitem--l { grid-column: 1 / -1; grid-row: span 2; }
+}
+
+/* Phones: one column, each card keeps its artwork's own shape */
+@media (max-width: 720px) {
+  .gallery {
+    grid-template-columns: 1fr;
+    grid-auto-rows: auto;
+  }
+  .gitem--s,
+  .gitem--m,
+  .gitem--l,
+  .gitem--xl { grid-column: auto; grid-row: auto; }
+  .gcard__inner { height: auto; aspect-ratio: var(--ar, 1); }
+  .gcard__media { position: absolute; aspect-ratio: auto; }
+  .gcard__title,
+  .gitem--l .gcard__title,
+  .gitem--xl .gcard__title { font-size: 1.6rem; }
+}
+
+/* =========================================================
+   Type: Formula Condensed for display, Inter for reading
+   ========================================================= */
+.display {
+  letter-spacing: 0;
+  line-height: 0.92;
+}
+
+/* Formula has no italic: emphasis is a softer tone instead of a slant */
+.display em,
+.hero__tagline em {
+  font-style: normal;
+  opacity: 0.72;
+}
+
+/* Home: the role, letter by letter */
+.welcome__role {
+  font-size: inherit;
+}
+
+.role__line {
+  display: block;
+}
+
+.role__line--big {
+  font-size: clamp(3.2rem, 7.4vw, 8.4rem);
+  line-height: 0.9;
+}
+
+.role__line--small {
+  margin-top: 0.45em;
+  font-size: clamp(1.4rem, 2.6vw, 2.7rem);
+  line-height: 1.05;
+  max-width: 22ch;
+}
+
+.role__bar {
+  opacity: 0.4;
+}
+
+.role__word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.role__mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0.08em 0 0.04em;
+  margin: -0.08em 0 -0.04em;
+}
+
+.role__ch {
+  display: inline-block;
+}
+
+/* the blinking caret now follows the last line */
+.welcome__headline .display::after {
+  content: none;
+}
+
+.role__line--small::after {
+  content: "";
+  display: inline-block;
+  width: 0.08em;
+  height: 0.8em;
+  margin-left: 0.15em;
+  vertical-align: -0.06em;
+  background: currentColor;
+  animation: caret 1.1s steps(1) infinite;
+}
+
+/* The monogram video (its background is the screen colour; "lighten" hides the edge) */
+.loader__gif,
+.welcome__mark video {
+  display: block;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: lighten;
+}
+
+.loader__gif {
+  width: clamp(220px, 30vw, 340px);
+}
+
+/* =========================================================
+   Lighter: no blur behind the nav, no endless paint animations,
+   no always-on GPU layers for things that rarely move
+   ========================================================= */
+.topnav {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+body.nav-inside .topnav {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+body.nav-dark .topnav {
+  background: rgba(20, 25, 23, 0.94);
+}
+
+.chip__dot,
+.live-dot {
+  box-shadow: none;
+  animation: dot 2.2s ease-in-out infinite;
+}
+
+@keyframes dot {
+  50% { opacity: 0.35; }
+}
+
+[data-tilt],
+.tool,
+.word > span,
+.hero__char {
+  will-change: auto;
+}
+
+/* The monogram fades out softly at the edges, so the video's square never shows */
+.loader__gif,
+.welcome__mark video {
+  mix-blend-mode: normal;
+  -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+}
+
+/* Square small cards: portrait art loses ~10%, landscape wide cards ~7% */
+.gallery {
+  grid-auto-rows: min(460px, calc((100vw - 2 * var(--gutter) - 2 * var(--ggap)) / 3));
+}
+
+@media (max-width: 1024px) {
+  .gallery {
+    grid-auto-rows: calc((100vw - 2 * var(--gutter) - var(--ggap)) / 2);
+  }
+}
+
+@media (max-width: 720px) {
+  .gallery {
+    grid-auto-rows: auto;
+  }
+}
+
+.gcard__info {
+  padding-top: 44px;
+}
+
+/* Blend the monogram into the screen: Home paints its own background and the grid
+   no longer forms a separate layer, so "lighten" hides the video's dark backdrop */
+.welcome {
+  background: linear-gradient(180deg, var(--screen) 0, var(--screen-2) 100vh);
+}
+
+.welcome .welcome__grid {
+  z-index: auto;
+  perspective: none;
+}
+
+.welcome__mark {
+  mix-blend-mode: lighten;
+}
+
+.welcome__mark video {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Phones: the artwork on top in its own shape, the title underneath (never covering it) */
+@media (max-width: 720px) {
+  .gcard__inner { aspect-ratio: auto; }
+  .gcard__media { position: relative; inset: auto; aspect-ratio: var(--ar, 1); }
+  .gcard__info { position: static; padding: 14px 18px 16px; background: none; }
+}
+
+/* The open mobile menu is solid (no blur behind the nav any more) */
+@media (max-width: 860px) {
+  body .topnav.is-open { background: #f4f1e8; }
+  body.nav-dark .topnav.is-open { background: #161c19; }
 }
