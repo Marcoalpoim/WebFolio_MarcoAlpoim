@@ -1,4 +1,4 @@
-// Case-study content for every project (shared by index.html and projects/individual-project-page.html).
+// Content for every project window on the home page (index.html).
 // Media paths are relative to /projects/.
 window.PROJECT_DETAILS = {
   pizzainator: {

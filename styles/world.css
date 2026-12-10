@@ -770,8 +770,7 @@ body.is-loading .hero__scroll {
    --------------------------------------------------------- */
 .welcome {
   min-height: 100vh;
-  min-height: 100svh;
-  padding-bottom: clamp(80px, 12vw, 160px);
+  min-height:80svh; 
 }
 
 .welcome__grid {
@@ -780,7 +779,7 @@ body.is-loading .hero__scroll {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-auto-rows: min-content;
   gap: 24px;
-  padding: clamp(104px, 14vh, 150px) var(--gutter) 0;
+  padding: 0px var(--gutter) 0;
   perspective: 1400px;
 }
 
@@ -861,7 +860,7 @@ body.is-loading .hero__scroll {
 .deco--cursor {
   width: 22px;
   height: 30px;
-  left: 58%;
+  left: 55%;
   top: 30%;
   background: var(--screen-ink);
   clip-path: polygon(0 0, 0 78%, 26% 60%, 42% 100%, 56% 94%, 41% 56%, 76% 56%);
@@ -1037,7 +1036,7 @@ body.nav-dark .topnav__link.is-active {
    Work — the floating gallery
    --------------------------------------------------------- */
 .work {
-  padding: clamp(60px, 10vw, 140px) 0 clamp(80px, 10vw, 140px);
+  padding: 0px 0 clamp(80px, 10vw, 140px);
 }
 
 .filters {
@@ -2051,7 +2050,6 @@ body.nav-dark .topnav__link.is-active {
 .welcome {
   background: none;
   border-radius: 0;
-  padding-bottom: clamp(40px, 6vw, 90px);
 }
 
 .inside ::selection {
@@ -2349,7 +2347,7 @@ body.nav-dark .topnav__link.is-active {
 
 .project-modal__media img,
 .project-modal__media video {
-  object-fit: contain;
+  object-fit: cover;
 }
 
 /* =========================================================
@@ -2483,7 +2481,8 @@ body.nav-dark .topnav__link.is-active {
 .display em,
 .hero__tagline em {
   font-style: normal;
-  opacity: 0.72;
+  
+  color:white
 }
 
 /* Home: the role, letter by letter */
@@ -2749,4 +2748,235 @@ body.nav-dark .topnav {
 .filters::after {
   content: "";
   flex: 0 0 1px;
+}
+
+/* when the filter row overflows: grab cursor, and a soft fade on the side that has more */
+.filters.is-scrollable {
+  cursor: grab;
+}
+
+.filters.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.filters.is-dragging .filter-btn {
+  pointer-events: none;
+}
+
+.filters.has-more-right {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+}
+
+.filters.has-more-left {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px);
+  mask-image: linear-gradient(90deg, transparent, #000 56px);
+}
+
+.filters.has-more-left.has-more-right {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+}
+
+/* =========================================================
+   Project window scrollbar: a slim rounded pill that floats inside the window
+   ========================================================= */
+.project-modal__scroll {
+  scrollbar-gutter: stable;
+}
+
+/* Firefox (Chrome ignores the custom pill below when these are set, so only where it is needed) */
+@supports not selector(::-webkit-scrollbar) {
+  .project-modal__scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(244, 239, 225, 0.28) transparent;
+  }
+}
+
+.project-modal__scroll::-webkit-scrollbar-button {
+  display: none;
+}
+
+.project-modal__scroll::-webkit-scrollbar {
+  width: 14px;
+}
+
+.project-modal__scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 10px 0 18px; /* keeps the pill clear of the bar and the rounded corner */
+}
+
+.project-modal__scroll::-webkit-scrollbar-thumb {
+  /* the transparent border + padding-box makes a 6px pill with air around it */
+  border: 4px solid transparent;
+  border-right-width: 5px;
+  border-radius: 999px;
+  background: rgba(244, 239, 225, 0.22) padding-box;
+  min-height: 48px;
+}
+
+.project-modal__scroll:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(244, 239, 225, 0.34);
+}
+
+.project-modal__scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(244, 239, 225, 0.55);
+}
+
+.project-modal__scroll::-webkit-scrollbar-thumb:active {
+  background-color: var(--screen-ink);
+}
+
+.project-modal__scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* no empty gap when a project has no website button */
+.pm-actions:not(:has(a:not([hidden]))) {
+  display: none;
+}
+
+.pm-gallery {
+  margin-bottom: clamp(24px, 4vw, 48px);
+}
+
+/* =========================================================
+   Inside the computer every content block is itself the 1200px column
+   (centred with margins instead of padding, so the box really is ≤ 1200px wide)
+   ========================================================= */
+.inside .section-head,
+.inside .welcome__grid,
+.inside .gallery,
+.inside .noscript,
+.inside .about__desk,
+.inside .exp__grid,
+.inside .toolkit {
+  padding-left: 0;
+  padding-right: 0;
+  margin-left: var(--gutter);
+  margin-right: var(--gutter);
+}
+
+/* the filter row too on larger screens (on phones it scrolls edge to edge) */
+@media (min-width: 721px) {
+  .inside .filters {
+    padding-left: 0;
+    padding-right: 0;
+    margin-left: var(--gutter);
+    margin-right: var(--gutter);
+    scroll-padding-inline: 0;
+  }
+
+  .inside .filters::after {
+    display: none;
+  }
+}
+
+/* =========================================================
+   About: bento grid — windows in different sizes that fill their cells
+   desktop  4 columns:  portrait (tall) | intro (large) | system info (tall)
+                        partnerships (wide)   | participations (wide)
+   tablet   2 columns,  phone 1 column
+   ========================================================= */
+.inside .about__bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    "portrait intro intro sys"
+    "partners partners notable notable";
+  gap: 18px;
+  align-items: stretch;
+}
+
+.inside .about__bento > .window {
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  margin: 0;
+  min-width: 0;
+}
+
+.inside .about__bento > .window > .window__body {
+  flex: 1;
+}
+
+.about__bento .about__portrait { grid-area: portrait; }
+.about__bento .about__main { grid-area: intro; }
+.about__bento .about__sys { grid-area: sys; }
+.about__bento .about__partners { grid-area: partners; }
+.about__bento .about__notable { grid-area: notable; }
+
+/* the portrait fills its whole card, however tall the row is */
+.about__bento .about__portrait .about__photo {
+  flex: 1;
+  min-height: 260px;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.about__bento .about__intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(22px, 2.4vw, 32px);
+}
+
+.about__bento .about__lead {
+  font-size: clamp(1.8rem, 2.8vw, 2.6rem);
+}
+
+.about__bento .about__now {
+  margin-top: auto;
+}
+
+.about__bento .about__intro > div {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.about__bento .about__intro > div > p:nth-child(2) {
+  margin-bottom: 22px;
+}
+
+.about__bento .sysinfo dd,
+.about__bento a {
+  overflow-wrap: anywhere;
+}
+
+/* tablet: two columns */
+@media (max-width: 1024px) {
+  .inside .about__bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "intro intro"
+      "portrait sys"
+      "partners partners"
+      "notable notable";
+  }
+}
+
+/* phone: one column, the portrait first */
+@media (max-width: 720px) {
+  .inside .about__bento {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "portrait"
+      "intro"
+      "sys"
+      "partners"
+      "notable";
+    gap: 14px;
+  }
+
+  .about__bento .about__portrait .about__photo {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+
+  .about__bento .about__lead {
+    font-size: 1.7rem;
+  }
 }

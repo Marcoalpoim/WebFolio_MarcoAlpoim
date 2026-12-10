@@ -342,13 +342,16 @@ function splitHero() {
       .join(" ");
 
   // Tagline: each line rises from behind its own mask
+  // (each piece is optional: removing it from the HTML must not stop the page)
   const tag = $(".hero__tagline");
-  const parts = tag.innerHTML.split(/<br\s*\/?>/i);
-  tag.innerHTML = parts.map((h) => `<span class="hero__line"><span>${h.trim()}</span></span>`).join("");
+  if (tag) {
+    const parts = tag.innerHTML.split(/<br\s*\/?>/i);
+    tag.innerHTML = parts.map((h) => `<span class="hero__line"><span>${h.trim()}</span></span>`).join("");
+  }
 
   // Eyebrow: one piece per role
   const eb = $(".hero__eyebrow");
-  eb.innerHTML = eb.textContent
+  if (eb) eb.innerHTML = eb.textContent
     .split("/")
     .map((t) => `<span class="eb">${t.trim()}</span>`)
     .join(" / ");
@@ -363,12 +366,15 @@ function introIn() {
   tl.from(".topnav", { y: -40, opacity: 0, duration: 1.4, ease: "expo.out", clearProps: "transform,opacity" }, 0)
     .from(".hero__eyebrow .eb", { y: 16, opacity: 0, filter: "blur(8px)", duration: 1.1, ease: "power3.out", stagger: 0.1, clearProps: "filter" }, 0.15)
     .from(".hero__char", { yPercent: 115, rotate: 7, duration: 1.6, ease: "expo.out", stagger: 0.045, clearProps: "transform" }, 0.25)
-    .from(".hero__line > span", { yPercent: 110, duration: 1.4, ease: "expo.out", stagger: 0.14, clearProps: "transform" }, 0.85)
     .from(".hero__meta > span", { x: 18, opacity: 0, duration: 1.1, ease: "power3.out", stagger: 0.12 }, 1.0)
     .from(".hero__scroll", { y: 18, opacity: 0, duration: 1.1, ease: "power3.out", clearProps: "transform,opacity" }, 1.25)
     .from(".hero__progress", { scaleY: 0, transformOrigin: "top", duration: 1.2, ease: "expo.out", clearProps: "transform" }, 1.3)
     // masks are only needed for the entrance; opening them lets the soft glow breathe
     .call(() => heroCopy.classList.add("is-in"), null, 2.8);
+  // the tagline is optional (it can be removed from the HTML)
+  if (document.querySelector(".hero__line")) {
+    tl.from(".hero__line > span", { yPercent: 110, duration: 1.4, ease: "expo.out", stagger: 0.14, clearProps: "transform" }, 0.85);
+  }
 }
 
 // ---------------------------------------------------------
@@ -723,7 +729,7 @@ function cardHTML(p, i) {
   const ext = isExternal(p);
   return `
     <li class="gitem gitem--${size}" style="--ar:${Math.min(1.8, Math.max(0.8, p.ar || 1))}">
-      <a class="gcard" href="${p.href}" ${ext ? 'target="_blank" rel="noopener noreferrer"' : ""} data-index="${i}">
+      <a class="gcard" href="${ext ? p.href : `./?project=${detailKey(p)}#work`}" ${ext ? 'target="_blank" rel="noopener noreferrer"' : ""} data-index="${i}">
         <div class="gcard__inner">
           <div class="gcard__media">${media}</div>
           <span class="gcard__num mono">${pad(i + 1)}</span>${badge}
@@ -785,7 +791,78 @@ function buildFilters() {
         onComplete: () => renderGallery(b.dataset.filter, true),
       });
     } else renderGallery(b.dataset.filter, true);
+    // bring the chosen filter fully into view when the row is scrolled
+    b.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest", inline: "nearest" });
   });
+  makeRowScrollable(filtersEl);
+}
+
+// A sideways row that scrolls with touch, mouse wheel / trackpad and mouse drag,
+// and fades at an edge while there is more to see in that direction
+function makeRowScrollable(row) {
+  const overflows = () => row.scrollWidth - row.clientWidth > 1;
+  const updateEdges = () => {
+    const max = row.scrollWidth - row.clientWidth;
+    row.classList.toggle("is-scrollable", overflows());
+    row.classList.toggle("has-more-left", row.scrollLeft > 2);
+    row.classList.toggle("has-more-right", row.scrollLeft < max - 2);
+  };
+  row.addEventListener("scroll", updateEdges, { passive: true });
+  window.addEventListener("resize", updateEdges);
+  updateEdges();
+
+  // vertical wheel scrolls the row sideways while it still can; at either end the page scrolls on
+  row.addEventListener(
+    "wheel",
+    (e) => {
+      if (!overflows() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // trackpads already scroll sideways
+      const max = row.scrollWidth - row.clientWidth;
+      const next = row.scrollLeft + e.deltaY;
+      if ((e.deltaY < 0 && row.scrollLeft <= 0) || (e.deltaY > 0 && row.scrollLeft >= max - 1)) return;
+      e.preventDefault();
+      e.stopPropagation(); // keep the smooth page scroll from also moving
+      row.scrollLeft = Math.max(0, Math.min(max, next));
+    },
+    { passive: false }
+  );
+
+  // drag with the mouse (touch already scrolls natively)
+  let startX = 0;
+  let startLeft = 0;
+  let dragging = false;
+  let moved = false;
+  row.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0 || !overflows()) return;
+    dragging = true;
+    moved = false;
+    startX = e.clientX;
+    startLeft = row.scrollLeft;
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 5) {
+      moved = true;
+      row.classList.add("is-dragging");
+    }
+    if (moved) row.scrollLeft = startLeft - dx;
+  });
+  window.addEventListener("pointerup", () => {
+    dragging = false;
+    row.classList.remove("is-dragging");
+  });
+  // a drag shouldn't also count as clicking the filter it ended on
+  row.addEventListener(
+    "click",
+    (e) => {
+      if (moved) {
+        e.stopPropagation();
+        e.preventDefault();
+        moved = false;
+      }
+    },
+    true
+  );
 }
 
 function renderGallery(filter = "all", fromFilter = false) {
@@ -876,7 +953,6 @@ function openProject(p, card) {
   $("#pmTitle").textContent = (d.title || p.title).toLowerCase();
   $("#pmDesc").innerHTML = d.description || "";
   $("#pmTools").textContent = "";
-  $("#pmOpen").href = p.href;
   const site = $("#pmSite");
   if (d.website) {
     site.href = d.website;
@@ -888,12 +964,21 @@ function openProject(p, card) {
   if (d.hero) media.appendChild(mediaEl({ src: d.hero, alt: p.alt }, true));
   else media.appendChild(mediaEl({ type: p.media, src: p.src.replace("./projects/", "./"), alt: p.alt }, true));
 
+  // The whole project lives in this window (there is no separate case study page):
+  // every image loads lazily as you scroll, and videos only play while on screen
   const gal = $("#pmGallery");
+  if (videoIO) $$("video", gal).forEach((v) => videoIO.unobserve(v));
   gal.innerHTML = "";
   const items = (d.gallery || []).flatMap((g) => (g.type === "marquee" ? (g.images || []).map((src) => ({ type: "image", src, size: "s" })) : [g]));
-  items.slice(0, 8).forEach((g) => {
+  items.forEach((g) => {
     const el = mediaEl(g);
     el.dataset.size = g.size || "s";
+    if (el.tagName === "VIDEO") {
+      el.autoplay = false;
+      el.preload = "none";
+      if (videoIO) videoIO.observe(el);
+      else if (!reducedMotion) el.autoplay = true;
+    }
     gal.appendChild(el);
   });
 
@@ -996,6 +1081,21 @@ window.addEventListener("pageshow", (e) => {
 // ---------------------------------------------------------
 window.addEventListener("load", () => {
   if (hasGsap) ScrollTrigger.refresh();
+  // A shared project link (?project=id, or an old case study address that forwards here):
+  // go to the gallery and open that project's window
+  const projectId = new URLSearchParams(location.search).get("project");
+  if (projectId) {
+    const i = list.findIndex((p) => detailKey(p) === projectId);
+    if (i >= 0) {
+      setTimeout(() => {
+        scrollToTarget($("#work"), true);
+        setTimeout(() => openProject(list[i], gallery.querySelector(`.gcard[data-index="${i}"]`)), 120);
+        // tidy the address so a reload doesn't reopen the window
+        history.replaceState(null, "", location.pathname + "#work");
+      }, 50);
+      return;
+    }
+  }
   const id = location.hash.slice(1);
   if (!id || id === "top") return;
   const el = document.getElementById(id);

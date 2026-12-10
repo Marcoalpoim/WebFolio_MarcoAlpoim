@@ -632,19 +632,19 @@ function buildComputer(maxAniso) {
 }
 
 // ---------------------------------------------------------
-// A slice of pizza left on top of the monitor; the tip hangs over the right edge and droops
-// (all coordinates are in the computer's own space: top at y 1.42, right side at x 0.5, front face at z 0.55)
+// A slice of pizza left on top of the monitor; the tip hangs over the front edge and droops
+// (all coordinates are in the computer's own space: top at y 1.42, front face at z 0.55)
 // ---------------------------------------------------------
 function buildPizza() {
   const pizza = new THREE.Group();
-  const R = 0.52; // tip to crust
-  const A = 0.36; // half angle of the slice
+  const R = .46; // tip to crust
+  const A = .56; // half angle of the slice
   const TOP = 1.422;
-  const tip = new THREE.Vector2(0.69, 0.4); // (x, z)
-  const yaw = 1.3; // tip points right, a little towards the front
+  const tip = new THREE.Vector2(0.2, 0.74); // (x, z)
+  const yaw = 0.35;
   const cs = Math.cos(yaw);
   const sn = Math.sin(yaw);
-  const EDGE = 0.47; // where the monitor's top starts rounding off on the right
+  const EDGE = .5; // where the monitor's top starts rounding off
 
   // slice space (r from the tip, angle a, height h) -> computer space, with the droop over the edge
   const place = (r, a, h, out = new THREE.Vector3()) => {
@@ -652,18 +652,9 @@ function buildPizza() {
     const lz = -r * Math.cos(a);
     const x = tip.x + lx * cs + lz * sn;
     const z = tip.y - lx * sn + lz * cs;
-    // past the edge the slice folds down the right side over a soft bend, then hangs straight
-    const over = Math.max(0, x - EDGE);
-    const arcLen = Math.min(over, BEND * MAX_FOLD);
-    const phi = arcLen / BEND;
-    const rest = over - arcLen;
-    const bx = EDGE + BEND * Math.sin(phi) + rest * Math.cos(MAX_FOLD);
-    const by = TOP - BEND * (1 - Math.cos(phi)) - rest * Math.sin(MAX_FOLD);
-    place.fold = phi;
-    return out.set(bx + h * Math.sin(phi), by + h * Math.cos(phi), z);
+    const over = Math.max(0, z - EDGE);
+    return out.set(x, TOP + h - (0.25 * over + 2.0 * over * over), z + h * 0.3 * Math.min(1, over * 12));
   };
-  const BEND = 0.1;
-  const MAX_FOLD = 1.2; // radians: the hanging part leans ~70° down
   const noise = (r, a) => Math.sin(r * 41 + a * 13) * Math.sin(a * 37 - r * 23) * 0.5 + 0.5;
 
   // Body: cheese top, dough underside and the two cut sides, in one mesh with vertex colours
@@ -749,22 +740,18 @@ function buildPizza() {
   // Pepperoni, sitting on the cheese (and following the droop)
   const pepMat = new THREE.MeshStandardMaterial({ color: "#a8331f", roughness: 0.5 });
   const pepGeo = new THREE.CylinderGeometry(1, 1, 1, 18);
+  const up = new THREE.Vector3();
   [[0.1, 0.02, 0.026], [0.2, -0.18, 0.034], [0.23, 0.17, 0.032], [0.34, 0.0, 0.036], [0.37, -0.25, 0.03], [0.36, 0.26, 0.03]].forEach(([r, a, s]) => {
     const pep = new THREE.Mesh(pepGeo, pepMat);
     place(r, a, cheeseH(r, a) + 0.003, pep.position);
-    // tilt with the fold
-    pep.rotation.set(0, 0, -place.fold);
+    // tilt with the surface: compare with a point a little closer to the tip
+    place(Math.max(0, r - 0.03), a, cheeseH(r, a), up);
+    const slope = Math.atan2(pep.position.y - up.y, pep.position.distanceTo(up));
+    pep.rotation.set(slope * 0.9, a * 0.2, 0);
     pep.scale.set(s, 0.006, s);
     pep.castShadow = true;
     pizza.add(pep);
   });
-
-  // A drip of cheese hanging from the tip
-  const drip = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ color: "#f2b640", roughness: 0.5 }));
-  place(0.012, 0, 0.004, drip.position);
-  drip.position.y -= 0.022;
-  drip.scale.set(0.011, 0.026, 0.011);
-  pizza.add(drip);
 
   return pizza;
 }

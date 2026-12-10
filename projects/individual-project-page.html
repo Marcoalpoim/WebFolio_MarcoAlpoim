@@ -1,76 +1,19 @@
 <!DOCTYPE html>
-<html lang="en" class="case-html">
-
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="Case study by Marco Alpoim, Portuguese multidisciplinary digital designer and front-end developer.">
-  <meta name="theme-color" content="#cfe6ee">
+  <meta name="robots" content="noindex">
   <title>Marco Alpoim</title>
-
-  <link rel="icon" type="image/png" href="../images/favicon-32x32.png" sizes="32x32">
-  <link rel="icon" type="image/png" href="../images/favicon-16x16.png" sizes="16x16">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600;700&display=swap"
-    rel="stylesheet" />
-
-  <link rel="preload" href="../font/FormulaCondensed-Bold.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../styles/world.css">
-  <link rel="stylesheet" href="../styles/case-study.css">
+  <!-- Projects now open in a window on the home page: old case study links forward there -->
+  <script>
+    (function () {
+      var id = new URLSearchParams(location.search).get("id");
+      location.replace("../" + (id ? "?project=" + encodeURIComponent(id) : "") + "#work");
+    })();
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=../index.html#work"></noscript>
 </head>
-
-<body class="case">
-  <a class="skip-link" href="#caseContent">Skip to content</a>
-
-  <header class="case-bar">
-    <a class="case-bar__back" href="../index.html#work"><span aria-hidden="true">←</span> Back to the gallery</a>
-    <span class="mono case-bar__path" id="casePath">MARCO_OS / CASE_STUDY</span>
-    <nav class="case-bar__nav" aria-label="Site">
-      <a href="../index.html#about">About</a>
-      <a href="mailto:marco.alpoim@live.com.pt">Email</a>
-    </nav>
-  </header>
-
-  <main id="caseContent" class="case__main">
-    <section class="case-hero">
-      <div class="case-hero__head">
-        <p class="mono case-hero__meta"><span id="caseCategory"></span><span id="caseYear"></span></p>
-        <h1 class="display case-hero__title" id="caseTitle" aria-live="off"></h1>
-        <div class="case-hero__links" id="caseLinks"></div>
-      </div>
-
-      <figure class="case-hero__frame glass window">
-        <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono" id="caseFile">PREVIEW</span></header>
-        <div class="case-hero__media"><img id="caseHero" src="" alt=""></div>
-      </figure>
-    </section>
-
-    <section class="case-body">
-      <aside class="case-body__label mono">ABOUT_THE_PROJECT</aside>
-      <div class="case-body__text" id="caseDescription"></div>
-    </section>
-
-    <section class="case-gallery" id="caseGallery" aria-label="Project gallery"></section>
-
-    <nav class="case-next" id="caseNext" aria-label="Next project"></nav>
-  </main>
-
-  <footer class="case-footer mono">
-    <div class="case-footer__links">
-      <a target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/marcoalpoim/">LinkedIn</a>
-      <a target="_blank" rel="noopener noreferrer" href="https://github.com/Marcoalpoim">GitHub</a>
-      <a target="_blank" rel="noopener noreferrer" href="https://www.behance.net/marco_alpoim">Behance</a>
-      <a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/marcoalpoim/">Instagram</a>
-      <a target="_blank" rel="noopener noreferrer" href="https://marcoalpoim.github.io/Marco-Alpoim/portefolio2024marcoalpoim.pdf">Portfolio 2023</a>
-    </div>
-    <span>All rights reserved · © <span id="footerYear">2026</span> Marco Alpoim</span>
-  </footer>
-
-  <script src="../scripts/project-details.js"></script>
-  <script type="module" src="../scripts/case-study.js"></script>
+<body>
+  <p><a href="../index.html#work">See the projects</a></p>
 </body>
-
 </html>

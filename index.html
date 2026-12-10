@@ -130,7 +130,7 @@
         <p class="mono hero__eyebrow">WEB DESIGNER / UI UX / FRONT-END DEVELOPER</p>
         <h1 class="hero__title">
           <span class="hero__name">ALL THINGS DIGITAL DESIGNER</span>
-          <span class="hero__tagline">Designing digital <br /><em>with imagination.</em></span>
+         <!--  <span class="hero__tagline">Designing digital <br /><em>with imagination.</em></span>-->
         </h1>
       </div>
 
@@ -215,18 +215,23 @@
     <section class="about" id="about" aria-labelledby="aboutTitle">
       <div class="section-head">
         <p class="mono section-head__label">03 — ABOUT_ME.EXE</p>
-        <h2 id="aboutTitle" class="display reveal-words">The human behind the screen</h2>
+        <h2 id="aboutTitle" class="display reveal-words">ME ME ME ...</h2>
       </div>
 
-      <div class="about__desk">
-        <article class="glass window about__main" data-speed="0.04">
+      <!-- A bento grid of windows in different sizes (see "About: bento grid" in world.css) -->
+      <div class="about__desk about__bento">
+        <figure class="glass window about__portrait">
+          <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">PORTRAIT.JPG</span></header>
+          <div class="about__photo">
+            <img src="./images/fotoperfil-marcoalpoim.webp"
+              alt="Marco Alpoim — multidisciplinary designer and front-end developer, portrait photo" width="500"
+              height="600" loading="lazy" />
+          </div>
+        </figure>
+
+        <article class="glass window about__main">
           <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">ABOUT_ME.EXE</span></header>
-          <div class="about__main-body">
-            <figure class="about__photo">
-              <img src="./images/fotoperfil-marcoalpoim.webp"
-                alt="Marco Alpoim — multidisciplinary designer and front-end developer, portrait photo" width="500"
-                height="600" loading="lazy" />
-            </figure>
+          <div class="window__body about__intro">
             <div>
               <p class="about__lead">
                 Hi, I'm Marco Alpoim — a multidisciplinary designer with a background in Communication Design and
@@ -244,7 +249,7 @@
           </div>
         </article>
 
-        <aside class="glass window about__sys" data-speed="-0.06">
+        <aside class="glass window about__sys">
           <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">SYSTEM_INFORMATION</span></header>
           <dl class="window__body sysinfo">
             <div><dt class="mono">NAME</dt><dd>Marco André Gomes Alpoim</dd></div>
@@ -255,7 +260,7 @@
           </dl>
         </aside>
 
-        <aside class="glass window about__partners" data-speed="0.09">
+        <aside class="glass window about__partners">
           <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">PARTNERSHIPS</span></header>
           <div class="window__body">
             <p>Salesforce CC, sumol + compal, Red Bull, Super Bock, Häagen-Dazs, Heinz, Staples, Rock in Rio, Globant,
@@ -264,7 +269,7 @@
           </div>
         </aside>
 
-        <aside class="glass window about__notable" data-speed="-0.03">
+        <aside class="glass window about__notable">
           <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">NOTABLE_PARTICIPATIONS</span></header>
           <ul class="window__body timeline">
             <li><span class="mono">2019</span><div><strong>Poetic Archive of the Place Exhibition.</strong><p>Coruche Biennial — Art Trails.</p></div></li>
@@ -371,7 +376,7 @@
       <div class="veil veil--out" id="veilOut" aria-hidden="true"></div>
 
       <div class="contact__copy" id="contactCopy">
-        <p class="mono section-head__label">05 — SEE_YOU_OUTSIDE</p>
+        
         <h2 id="contactTitle" class="display">Let's create<br /><em>something beautiful.</em></h2>
         <p class="contact__sub">Have an idea in mind? Let's bring it to life.</p>
       </div>
@@ -416,7 +421,6 @@
           <div class="pm-desc" id="pmDesc"></div>
           <p class="pm-tools" id="pmTools"></p>
           <div class="pm-actions">
-            <a class="cta cta--dark" id="pmOpen" href="#">View case study <span class="cta__arrow" aria-hidden="true">→</span></a>
             <a class="link-btn" id="pmSite" href="#" target="_blank" rel="noopener noreferrer" hidden>Website ↗</a>
           </div>
           <div class="pm-gallery" id="pmGallery"></div>
