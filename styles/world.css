@@ -522,7 +522,7 @@ body.nav-inside .topnav {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background-image: url("../images/noise.png");
+  background-image: url("../images/noise.webp");
   opacity: 0.05;
 }
 
@@ -720,7 +720,7 @@ body.is-loading .hero__scroll {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: url("../images/noise.png");
+  background-image: url("../images/noise.webp");
   opacity: 0.06;
   pointer-events: none;
   z-index: 0;
@@ -909,7 +909,7 @@ body.is-loading .hero__scroll {
 .screen-bg__static {
   position: absolute;
   inset: -50%;
-  background-image: url("../images/noise.png");
+  background-image: url("../images/noise.webp");
   background-size: 300px;
   opacity: 0.07;
   mix-blend-mode: screen;

@@ -268,7 +268,7 @@ function createScreen() {
 // ---------------------------------------------------------
 // The computer
 // ---------------------------------------------------------
-function buildComputer(maxAniso) {
+async function buildComputer(maxAniso, pause = async () => {}) {
   const group = new THREE.Group();
 
   // Weathered beige plastic: sun-yellowed, rain-streaked, dirtier near the ground.
@@ -336,6 +336,7 @@ function buildComputer(maxAniso) {
     ctx.fillRect(0, 0, w, h);
   });
   grime.anisotropy = maxAniso;
+  await pause(); // (the textures are drawn in separate steps so the page never freezes for long)
 
   // Textured ("orange peel") plastic + roughness that follows the dirt
   const grain = canvasTexture(512, 512, (ctx, w, h) => {
@@ -354,6 +355,7 @@ function buildComputer(maxAniso) {
   grain.colorSpace = THREE.NoColorSpace;
   grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
   grain.repeat.set(3, 3);
+  await pause();
 
   const rough = canvasTexture(256, 256, (ctx, w, h) => {
     ctx.fillStyle = "rgb(150,150,150)";
@@ -483,6 +485,7 @@ function buildComputer(maxAniso) {
   group.add(led);
   add(new THREE.BoxGeometry(0.06, 0.03, 0.01), beigeDark, 0.33, 0.27, front + 0.003).castShadow = false;
 
+  await pause();
   // Keyboard
   const kb = new THREE.Group();
   kb.position.set(0.03, 0, 1.08);
@@ -531,6 +534,7 @@ function buildComputer(maxAniso) {
   ]);
   add(new THREE.TubeGeometry(cable, 40, 0.008, 6), keyMat, 0, 0, 0);
 
+  await pause();
   // Moss
   const mossGeo = new THREE.IcosahedronGeometry(1, 1);
   const mossMat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1 });
@@ -580,6 +584,7 @@ function buildComputer(maxAniso) {
   moss.count = mi;
   group.add(moss);
 
+  await pause();
   // Vines + leaves
   const vineMat = new THREE.MeshStandardMaterial({ color: "#3f5a26", roughness: 0.9 });
   const vines = [
@@ -618,6 +623,7 @@ function buildComputer(maxAniso) {
   leaves.count = li;
   group.add(leaves);
 
+  await pause();
   // A few rocks
   const rockMat = new THREE.MeshStandardMaterial({ color: "#9d9b8c", roughness: 0.95, flatShading: true });
   [[-0.85, 0.5, 0.25, 0.12], [-0.95, 0.75, 0.7, 0.07], [0.9, -0.4, 0.2, 0.1], [1.05, 0.9, 0.5, 0.06]].forEach(([x, z, , s]) => {
@@ -626,6 +632,7 @@ function buildComputer(maxAniso) {
     r.rotation.set(rand(), rand() * 6, rand());
   });
 
+  await pause();
   group.add(buildPizza());
 
   return { group, glass, screen, screenMat, reflection, keyboard: kb, missingKeys: missing, meshes, plasticMats };
@@ -820,6 +827,21 @@ function buildFlowers(count, windUniforms, placer) {
 // World
 // ---------------------------------------------------------
 export async function createWorld(canvas, opts = {}) {
+  // The world is built in stages with a short pause between them, so the page never freezes for long
+  // (the loader keeps animating, and Lighthouse sees short tasks instead of one long one)
+  const pause = () => new Promise((r) => (globalThis.scheduler?.yield ? globalThis.scheduler.yield().then(r) : setTimeout(r, 0)));
+  let stepStart = performance.now();
+  const stage = async (name) => {
+    performance.mark(`world:${name}`);
+    await pause();
+    stepStart = performance.now();
+  };
+  // inside long loops: pause whenever the current step has run for ~12ms
+  const breathe = async () => {
+    if (performance.now() - stepStart < 12) return;
+    await pause();
+    stepStart = performance.now();
+  };
   const tier = opts.tier || "high"; // "high" (dedicated GPU) | "mid" (integrated GPU) | "low" (phones, software rendering)
   const reducedMotion = !!opts.reducedMotion;
   const low = tier === "low";
@@ -859,6 +881,7 @@ export async function createWorld(canvas, opts = {}) {
 
   const windUniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
 
+  await stage("sky");
   // ---- Sky ----
   const skyUniforms = {
     uTop: { value: MOODS.day.skyTop.clone() },
@@ -898,6 +921,7 @@ export async function createWorld(canvas, opts = {}) {
   sky.renderOrder = -1;
   scene.add(sky);
 
+  await stage("clouds");
   // ---- Clouds (billboards) ----
   const cloudTex = canvasTexture(256, 128, (ctx, w, h) => {
     for (let i = 0; i < 14; i++) {
@@ -927,6 +951,7 @@ export async function createWorld(canvas, opts = {}) {
     scene.add(c);
   }
 
+  await stage("lights");
   // ---- Lights ----
   const hemi = new THREE.HemisphereLight(MOODS.day.hemiSky, MOODS.day.hemiGround, MOODS.day.hemiIntensity);
   scene.add(hemi);
@@ -944,6 +969,7 @@ export async function createWorld(canvas, opts = {}) {
   scene.add(sun);
   scene.add(sun.target);
 
+  await stage("ground");
   // ---- Ground (denser grid near the computer) ----
   const SEG = low ? 160 : 240;
   const groundGeo = new THREE.PlaneGeometry(2, 2, SEG, SEG);
@@ -956,6 +982,7 @@ export async function createWorld(canvas, opts = {}) {
   const cM = new THREE.Color("#7c9178");
   const tmp = new THREE.Color();
   for (let i = 0; i < gp.count; i++) {
+    if ((i & 511) === 0) await breathe();
     const u = gp.getX(i);
     const w = gp.getZ(i);
     const x = Math.sign(u) * u * u * 420;
@@ -1014,6 +1041,7 @@ export async function createWorld(canvas, opts = {}) {
   ground.receiveShadow = true;
   scene.add(ground);
 
+  await stage("grass");
   // ---- Grass ----
   const bladeGeo = new THREE.PlaneGeometry(0.05, 1, 1, 4);
   bladeGeo.translate(0, 0.5, 0);
@@ -1109,6 +1137,7 @@ export async function createWorld(canvas, opts = {}) {
   const onKeyboard = (x, z) => x > -0.52 && x < 0.6 && z > 0.84 && z < 1.32;
   let gi = 0;
   while (gi < GRASS) {
+    if ((gi & 511) === 0) await breathe();
     let x;
     let z;
     const r = rand();
@@ -1138,8 +1167,9 @@ export async function createWorld(canvas, opts = {}) {
   }
   scene.add(grass);
 
+  await stage("computer");
   // ---- Computer ----
-  const computer = buildComputer(maxAniso);
+  const computer = await buildComputer(maxAniso, pause);
   computer.group.position.set(0, GROUND_Y, 0);
   scene.add(computer.group);
   computer.group.updateMatrixWorld(true);
@@ -1164,6 +1194,7 @@ export async function createWorld(canvas, opts = {}) {
     envRT = next;
   }
 
+  await stage("flowers");
   // ---- Flowers: meadow + a few growing out of the keyboard ----
   const FLOWERS = low ? 1000 : mid ? 1600 : 2400;
   const missing = computer.missingKeys.map((p) => p.clone().applyMatrix4(computer.keyboard.matrixWorld));
@@ -1187,6 +1218,7 @@ export async function createWorld(canvas, opts = {}) {
   flowers.stems.count = dayFlowers;
   scene.add(flowers.heads, flowers.stems);
 
+  await stage("screen");
   // ---- Screen glow ----
   const screenWorld = new THREE.Vector3();
   computer.glass.getWorldPosition(screenWorld);
@@ -1195,6 +1227,7 @@ export async function createWorld(canvas, opts = {}) {
   screenLight.position.copy(screenWorld).add(new THREE.Vector3(0, 0, 0.3));
   scene.add(screenLight);
 
+  await stage("pollen");
   // ---- Pollen ----
   const POLLEN = low ? 100 : mid ? 140 : 200;
   const pollenGeo = new THREE.BufferGeometry();
@@ -1219,6 +1252,7 @@ export async function createWorld(canvas, opts = {}) {
   );
   pollen.frustumCulled = false;
   scene.add(pollen);
+  await stage("paths");
 
   // ---------------------------------------------------------
   // Camera paths (relative to the screen's real coordinates)
@@ -1325,6 +1359,7 @@ export async function createWorld(canvas, opts = {}) {
     envGroundMat.color.set("#56763a").lerp(new THREE.Color("#6a5f38"), t);
     bakeEnv();
   }
+  await stage("mood");
   applyMood(0);
 
   // ---------------------------------------------------------
@@ -1527,6 +1562,7 @@ export async function createWorld(canvas, opts = {}) {
     });
   }
 
+  await stage("compile");
   // Warm up shaders so the first scroll doesn't stutter
   update(0.016);
   if (renderer.compileAsync) {
@@ -1536,7 +1572,23 @@ export async function createWorld(canvas, opts = {}) {
       /* not critical */
     }
   }
+  // Send the textures to the graphics card one per step (otherwise they all upload inside the first frame)
+  if (renderer.initTexture) {
+    const textures = new Set();
+    scene.traverse((o) => {
+      [].concat(o.material || []).forEach((m) => {
+        Object.values(m).forEach((v) => v && v.isTexture && textures.add(v));
+        Object.values(m.uniforms || {}).forEach((u) => u && u.value && u.value.isTexture && textures.add(u.value));
+      });
+    });
+    for (const t of textures) {
+      renderer.initTexture(t);
+      await breathe();
+    }
+  }
+  await stage("first-render");
   render();
+  performance.mark("world:done");
 
   return {
     // numbers for the ?debug overlay
