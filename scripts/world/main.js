@@ -128,6 +128,7 @@ let world = null;
 const heroCopy = $("#heroCopy");
 const heroMeta = $("#heroMeta");
 const heroScroll = $("#heroScroll");
+const toTop = $("#toTop");
 const heroProgressBar = $("#heroProgress");
 const veilIn = $("#veilIn");
 const veilOut = $("#veilOut");
@@ -260,6 +261,8 @@ function onFrame() {
 
   // The scroll cue only lives on the first screen
   heroScroll.classList.toggle("is-gone", !reducedMotion && (p > 0.012 || !heroVisible));
+  // Back-to-top button: once past the first screen, but not at sunset (the footer has its own link there)
+  toTop.classList.toggle("is-on", window.scrollY > vh * 1.2 && !contactVisible);
 
   if (!reducedMotion) {
     // Scrolling during the entrance: finish it at once, so letters never sit half-risen in their masks
@@ -391,9 +394,10 @@ const NAV_LABELS = {
   work: "SELECTED_WORK",
   about: "ABOUT_ME.EXE",
   experience: "CREATIVE_PROFILE",
+  logoff: "LOGGING_OFF...",
   contact: "SEE_YOU_OUTSIDE",
 };
-const innerIds = ["experience", "about", "work", "home"];
+const innerIds = ["logoff", "experience", "about", "work", "home"];
 let activeId = null;
 let navInside = null;
 
@@ -1105,3 +1109,23 @@ window.addEventListener("load", () => {
     else scrollToTarget(el, true);
   }, 50);
 });
+
+// ---------------------------------------------------------
+// Logging off: the terminal lines type in one by one when the last screen comes into view
+// ---------------------------------------------------------
+const logoff = $("#logoff");
+if (logoff) {
+  if (reducedMotion || !("IntersectionObserver" in window)) logoff.classList.add("is-on");
+  else {
+    const logoffIO = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          logoff.classList.add("is-on");
+          logoffIO.disconnect();
+        }
+      },
+      { threshold: 0.35 }
+    );
+    logoffIO.observe(logoff);
+  }
+}

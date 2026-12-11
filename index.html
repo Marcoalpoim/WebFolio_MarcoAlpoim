@@ -366,6 +366,17 @@
         </a>
       </div>
     </section>
+
+    <!-- SCENE 07½ — The session ends before the camera flies back out of the screen -->
+    <section class="logoff" id="logoff" aria-labelledby="logoffTitle">
+      <div class="logoff__term mono" aria-hidden="true">
+        <p class="logoff__line"><span>&gt; saving_session</span><span class="logoff__ok">[ OK ]</span></p>
+        <p class="logoff__line"><span>&gt; closing_windows</span><span class="logoff__ok">[ OK ]</span></p>
+        <p class="logoff__line"><span>&gt; returning_to_nature</span><span class="logoff__ok">[ OK ]</span></p>
+      </div>
+      <h2 id="logoffTitle" class="display logoff__title">Logging off<span class="logoff__dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></h2>
+      <p class="mono logoff__sub">SESSION ENDED · SEE YOU OUTSIDE <span aria-hidden="true">↓</span></p>
+    </section>
   </main>
 
   <!-- =========================================================
@@ -378,8 +389,7 @@
       <div class="contact__copy" id="contactCopy">
         
         <h2 id="contactTitle" class="display">Let's create<br /><em>something beautiful.</em></h2>
-        <p class="contact__sub">Have an idea in mind? Let's bring it to life.</p>
-      </div>
+       </div>
 
       <div class="glass window contact__panel" id="contactPanel">
         <header class="window__bar"><span class="window__dots"><i></i><i></i><i></i></span><span class="mono">CONTACT.APP</span></header>
@@ -400,9 +410,15 @@
       <footer class="footer mono">
         <span>All rights reserved</span>
         <span>© <span id="year">2026</span> Marco Alpoim</span>
+        <a class="footer__top" href="#top" data-scroll-top>Back to top <span aria-hidden="true">↑</span></a>
       </footer>
     </div>
   </section>
+
+  <!-- Back to the top (shown once past the first screen; the footer has its own link at sunset) -->
+  <a class="to-top" href="#top" id="toTop" data-scroll-top aria-label="Back to top">
+    <span aria-hidden="true">↑</span>
+  </a>
 
   <!-- Project expansion (floating window) -->
   <div class="project-modal" id="projectModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle" hidden>
