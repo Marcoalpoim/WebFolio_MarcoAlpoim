@@ -3144,3 +3144,8 @@ body:has(.topnav.is-open) .to-top {
   opacity: 1;
   text-decoration: underline;
 }
+
+/* Arrows like ↗ stay plain text glyphs (never emoji) where the browser supports it */
+html {
+  font-variant-emoji: text;
+}

@@ -204,7 +204,9 @@ async function bootWorld() {
   const cores = navigator.hardwareConcurrency || 4;
   // CPU cores say little about graphics: pick the level from the GPU itself
   let tier = "high";
-  if (isSmall || isTouch || cores <= 4 || gpu.software) tier = "low";
+  if (gpu.software) tier = "low";
+  else if (isSmall || isTouch) tier = "mobile"; // phones and tablets: a light scene, but sharp on their dense screens
+  else if (cores <= 4) tier = "low";
   else if (gpu.integrated) tier = "mid";
   world = await createWorld($("#world"), { tier, reducedMotion });
   if (new URLSearchParams(location.search).has("debug")) showDebug(gpu);
@@ -740,7 +742,7 @@ function cardHTML(p, i) {
           <div class="gcard__info">
             <span class="gcard__cat mono">${categoryLabels[p.category] || ""}</span>
             <h3 class="gcard__title">${p.title.toLowerCase()}</h3>
-            <span class="gcard__go mono">${p.year}${ext ? " ↗" : ""} <span aria-hidden="true">→</span></span>
+            <span class="gcard__go mono">${p.year}${ext ? " ↗︎" : ""} <span aria-hidden="true">→</span></span>
           </div>
         </div>
       </a>
