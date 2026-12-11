@@ -842,13 +842,15 @@ export async function createWorld(canvas, opts = {}) {
     await pause();
     stepStart = performance.now();
   };
-  const tier = opts.tier || "high"; // "high" (dedicated GPU) | "mid" (integrated GPU) | "low" (phones, software rendering)
+  const tier = opts.tier || "high"; // "high" (dedicated GPU) | "mid" (integrated GPU) | "mobile" (phones, tablets) | "low" (software rendering, weak PCs)
   const reducedMotion = !!opts.reducedMotion;
-  const low = tier === "low";
+  const mobile = tier === "mobile";
+  const low = tier === "low" || mobile; // phones get the light scene (less grass, no shadows)…
   const mid = tier === "mid";
   // Pixels per frame are the main cost: cap them per tier, whatever the monitor size
-  const PIXEL_BUDGET = low ? 1.1e6 : mid ? 1.8e6 : 3.0e6;
-  const DPR_CAP = low ? 1 : mid ? 1.25 : 1.5;
+  // …but more pixels than weak PCs: at 1x a phone's 3x screen made everything look blurred
+  const PIXEL_BUDGET = mobile ? 1.2e6 : low ? 1.1e6 : mid ? 1.8e6 : 3.0e6;
+  const DPR_CAP = mobile ? 1.75 : low ? 1 : mid ? 1.25 : 1.5;
   let qualityScale = 1; // lowered step by step by adaptQuality()
 
   const renderer = new THREE.WebGLRenderer({
@@ -923,19 +925,31 @@ export async function createWorld(canvas, opts = {}) {
 
   await stage("clouds");
   // ---- Clouds (billboards) ----
+  // Computed pixel by pixel rather than with canvas gradients: Safari dithers canvas gradients with
+  // coloured noise, which showed on the soft cloud edges on iPhones
   const cloudTex = canvasTexture(256, 128, (ctx, w, h) => {
+    const blobs = [];
     for (let i = 0; i < 14; i++) {
       const x = rr(w * 0.2, w * 0.8);
       const y = rr(h * 0.4, h * 0.65);
       const r = rr(22, 48);
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, "rgba(255,255,255,0.9)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+      blobs.push([x, y, r]);
     }
+    const img = ctx.createImageData(w, h);
+    for (let py = 0; py < h; py++) {
+      for (let px = 0; px < w; px++) {
+        // white blobs layered on top of each other (the same result as drawing them one by one)
+        let clear = 1;
+        for (const [x, y, r] of blobs) {
+          const d = Math.hypot(px + 0.5 - x, py + 0.5 - y);
+          if (d < r) clear *= 1 - 0.9 * (1 - d / r);
+        }
+        const k = (py * w + px) * 4;
+        img.data[k] = img.data[k + 1] = img.data[k + 2] = 255;
+        img.data[k + 3] = Math.round((1 - clear) * 255);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
   });
   const clouds = [];
   const cloudMat = new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.9 });
