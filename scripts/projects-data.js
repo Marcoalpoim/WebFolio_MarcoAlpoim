@@ -51,7 +51,7 @@ export const projects = [
 
   { id: "marsmellow", ar: 1.9, href: "./projects/individual-project-page.html?id=marshmellowvans", 
     scale: 2, type: "large",
-    title: "MARSMELLOW X VANS (CONCEPT)", year: 2019, category: "branding",
+    title: "MARSHMELLOW X VANS (CONCEPT)", year: 2019, category: "branding",
     media: "image", src: "./projects/07-marsmellow-project/marsmellow-box.png",
     alt: "Marsmellow x Vans concept — packaging and branding design", w: 800, h: 500 },
 
