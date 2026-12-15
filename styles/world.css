@@ -2677,7 +2677,7 @@ body.nav-dark .topnav {
 
 .hero__name {
   font-size: clamp(3.4rem, 9.6vw, 10rem);
-  line-height: 0.84;
+  line-height: 1;
 }
 
  
