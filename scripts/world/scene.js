@@ -733,13 +733,63 @@ function buildPizza() {
   body.receiveShadow = true;
   pizza.add(body);
 
-  // Crust along the outer arc
-  const arc = [];
-  for (let j = 0; j <= 14; j++) arc.push(place(R - 0.012, (j / 14 - 0.5) * 2 * A * 1.02, 0.014));
-  const crust = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc), 32, 0.026, 8),
-    new THREE.MeshStandardMaterial({ color: "#c98c45", roughness: 0.75 })
-  );
+  // Crust along the outer arc: a closed roll with rounded ends, flat underneath where it rests on the monitor.
+  // It is centred on the slice's back edge and only starts tapering past the cut sides, so it covers both corners.
+  const crustPos = [];
+  const crustCols = [];
+  const crustIdx = [];
+  const SEG = 16; // around the roll
+  const CAP = 6; // rings in each rounded end
+  const CAP_LEN = 0.026;
+  const baked = new THREE.Color("#d29a52");
+  const toasted = new THREE.Color("#a9662c");
+  const crustVertex = (r, a, h, shade) => {
+    place(r, a, h, v);
+    crustPos.push(v.x, v.y, v.z);
+    c.copy(baked).lerp(toasted, shade);
+    crustCols.push(c.r, c.g, c.b);
+  };
+  const rings = []; // [angle along the arc, size]
+  for (let k = CAP - 1; k > 0; k--) {
+    const f = (k / CAP) * Math.PI * 0.5;
+    rings.push([-A - (Math.sin(f) * CAP_LEN) / R, Math.cos(f)]);
+  }
+  for (let j = 0; j <= 32; j++) rings.push([(j / 32 - 0.5) * 2 * A, 1]);
+  for (let k = 1; k < CAP; k++) {
+    const f = (k / CAP) * Math.PI * 0.5;
+    rings.push([A + (Math.sin(f) * CAP_LEN) / R, Math.cos(f)]);
+  }
+  rings.forEach(([a, size]) => {
+    const puff = size * (1 + 0.06 * Math.sin(a * 17 + 1) + 0.04 * Math.sin(a * 31)); // slightly uneven, like real dough
+    for (let s = 0; s < SEG; s++) {
+      const t = (s / SEG) * Math.PI * 2;
+      const h = Math.max(0, 0.02 + Math.sin(t) * 0.028 * puff);
+      crustVertex(R + Math.cos(t) * 0.032 * puff, a, h, 0.15 + 0.6 * Math.max(0, Math.sin(t)) * noise(a * 0.6, a));
+    }
+  });
+  for (let i = 0; i < rings.length - 1; i++) {
+    for (let s = 0; s < SEG; s++) {
+      const p = i * SEG + s;
+      const p2 = i * SEG + ((s + 1) % SEG);
+      crustIdx.push(p, p2, p + SEG, p2, p2 + SEG, p + SEG);
+    }
+  }
+  // close both ends
+  const endA = A + CAP_LEN / R;
+  const first = rings.length * SEG;
+  crustVertex(R, -endA, 0.02, 0.15);
+  crustVertex(R, endA, 0.02, 0.15);
+  const last = (rings.length - 1) * SEG;
+  for (let s = 0; s < SEG; s++) {
+    const s2 = (s + 1) % SEG;
+    crustIdx.push(first, s2, s, first + 1, last + s, last + s2);
+  }
+  const crustGeo = new THREE.BufferGeometry();
+  crustGeo.setAttribute("position", new THREE.Float32BufferAttribute(crustPos, 3));
+  crustGeo.setAttribute("color", new THREE.Float32BufferAttribute(crustCols, 3));
+  crustGeo.setIndex(crustIdx);
+  crustGeo.computeVertexNormals();
+  const crust = new THREE.Mesh(crustGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }));
   crust.castShadow = true;
   crust.receiveShadow = true;
   pizza.add(crust);
