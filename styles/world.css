@@ -2630,6 +2630,7 @@ body.nav-dark .topnav {
 .welcome .welcome__grid {
   z-index: auto;
   perspective: none;
+  padding-bottom: 60px;
 }
 
 .welcome__mark {
