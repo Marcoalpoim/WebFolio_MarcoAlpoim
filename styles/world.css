@@ -1624,6 +1624,8 @@ body.nav-dark .topnav__link.is-active {
 .project-modal__window {
   position: absolute;
   inset: max(3vh, 18px) max(4vw, 14px);
+  max-width: 1200px;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   background: rgba(255, 255, 255, 0.72);
@@ -1670,6 +1672,7 @@ body.nav-dark .topnav__link.is-active {
 .project-modal__content {
   padding: clamp(24px, 4vw, 60px);
   max-width: 1200px;
+  margin-inline: auto;
 }
 
 .pm-meta {
@@ -2366,7 +2369,7 @@ body.nav-dark .topnav__link.is-active {
 .gitem--s { grid-column: span 1; grid-row: span 1; }
 .gitem--m { grid-column: span 2; grid-row: span 1; }
 .gitem--l { grid-column: span 2; grid-row: span 2; }
-.gitem--xl { grid-column: 1 / -1; grid-row: span 2; }
+.gitem--xl { grid-column: 1 / -1; grid-row: span 1; }
 
 .gcard__inner {
   position: relative;

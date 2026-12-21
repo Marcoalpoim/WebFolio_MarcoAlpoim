@@ -1,6 +1,64 @@
 // Content for every project window on the home page (index.html).
 // Media paths are relative to /projects/.
 window.PROJECT_DETAILS = {
+  infopulse: {
+    title: "infoPulse",
+
+    hero: "./00-infoPulse/Coverinfopulse.png",
+
+    description: `
+            <p>
+                I designed infoPulse around two ways to browse news: scanning a
+                topic-led Home feed and searching by topic, source, or story.
+                The prototype also explores how to keep a story’s byline and
+                timestamp next to the image, using a source stamp that overlaps
+                the caption.
+            </p>
+
+            <br>
+
+            <p>
+                <strong>Design System:</strong>
+                <a
+                    style="text-decoration: underline;"
+                    href="https://www.figma.com/design/lA9XeZT4MvPRIZvlXKI5zF/DS-Marco-Alpoim?node-id=145-167&t=1ejMuOYhkB5J7bQr-1"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    View in Figma
+                </a>
+            </p>
+
+            <p>
+                <strong>Handoff:</strong>
+                <a
+                    style="text-decoration: underline;"
+                    href="https://www.figma.com/design/KDi4qbkDrUmArCJs8uuXM1/Handoff-Marco-Alpoim?node-id=230-2685&t=9zOvrioNEWkSUmy2-1"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    View in Figma
+                </a>
+            </p>
+        `,
+
+    gallery: [
+{ type: "image", src: "./00-infoPulse/Productexperience.png", size: "l" },
+   { type: "image", src: "./00-infoPulse/DesigndetailsArticle.png", size: "l" },
+      { type: "image", src: "./00-infoPulse/DesigndetailsNavigation.png", size: "l" },
+ { type: "image", src: "./00-infoPulse/HomeTopiccontrols.png", size: "l" },
+      { type: "image", src: "./00-infoPulse/SearchLookupandfilters.png", size: "l" },
+  { type: "image", src: "./00-infoPulse/PodcastListeningview.png", size: "l" },
+      { type: "image", src: "./00-infoPulse/ArticleReadinghierarchy.png", size: "l" },
+     { type: "image", src: "./00-infoPulse/ArticleRelatedsources.png", size: "l" },
+       { type: "image", src: "./00-infoPulse/ArticleLightanddark.png", size: "l" },
+       { type: "image", src: "./00-infoPulse/SubscriptionPlanselection.png", size: "l" },
+          { type: "image", src: "./00-infoPulse/HomeLeadstorycard.png", size: "l" },
+ 
+ 
+    ],
+  },
+
   pizzainator: {
     title: "PIZZA - INATOR",
 

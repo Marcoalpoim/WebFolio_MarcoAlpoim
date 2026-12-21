@@ -715,6 +715,7 @@ let batchTriggers = [];
 //   medium — landscape work, a wide 2×1 window
 //   small  — portrait / square work, a 1×1 window
 function cardSize(p) {
+  if (p.size) return p.size; // explicit override from projects-data.js (s | m | l | xl)
   const ar = p.ar || 1;
   const featured = p.type === "featured";
   if (featured) return ar >= 1.2 ? "xl" : "l";
@@ -730,7 +731,7 @@ function cardHTML(p, i) {
   const media =
     p.media === "video"
       ? `<video src="${p.src}" poster="${posterSrc(p.src)}" muted loop playsinline preload="none" aria-hidden="true"></video>`
-      : `<img src="${cardSrc(p.src)}" alt="${p.alt}" loading="lazy" decoding="async" width="${p.w}" height="${p.h}" draggable="false" />`;
+      : `<img src="${p.card || cardSrc(p.src)}" alt="${p.alt}" loading="lazy" decoding="async" width="${p.w}" height="${p.h}" draggable="false" />`;
   const badge = p.label ? `<span class="gcard__badge mono">${p.label}</span>` : "";
   const ext = isExternal(p);
   return `
