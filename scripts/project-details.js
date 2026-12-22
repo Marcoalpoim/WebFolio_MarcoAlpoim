@@ -203,6 +203,11 @@ window.PROJECT_DETAILS = {
         `,
 
     gallery: [
+          {
+        type: "image",
+        src: "./01-telepizza/modalcompra-rapida.webp",
+        size: "l",
+      },
       {
         type: "image",
         src: "./01-telepizza/massamae-overview.webp",

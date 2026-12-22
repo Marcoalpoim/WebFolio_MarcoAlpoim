@@ -1,24 +1,24 @@
  
 
 export const projects = [
+  { id: "telepizza", ar: 1.9, href: "./projects/individual-project-page.html?id=telepizza",
+    scale: 2, type: "large", size: "xl",
+    title: "SOME OF MY WORK AT TELEPIZZA PT", year: "2024-2026", category: "uxui",
+    media: "image", src: "./projects/01-telepizza/telepizza-banner.webp",
+    alt: "Some of my work at Telepizza PT — branding and digital design", w: 800, h: 500 },
+
   { id: "infopulse", ar: 1.54, href: "./projects/individual-project-page.html?id=infopulse",
-    scale: 2, type: "featured", size: "xl",
+    scale: 2, type: "featured", size: "m",
     title: "infoPulse", year: 2026, category: "uxui",
     media: "image", src: "./projects/00-infoPulse/Coverinfopulse.png",
     card: "./projects/00-infoPulse/Coverinfopulse.png",
     alt: "infoPulse news app prototype preview", w: 763, h: 494 },
 
   { id: "pizzainator", ar: 1.59, href: "./projects/individual-project-page.html?id=pizzainator",
-    scale: 2, type: "featured", size: "m", bright: true, label: "Special Project",
+    scale: 2, type: "featured", size: "s", bright: true, label: "Special Project",
     title: "PIZZA INATOR APP", year: 2026, category: "uxui",
     media: "video", src: "./projects/00-pizzainator/pizzainator-app.mp4",
     alt: "PIZZA INATOR APP preview", w: 800, h: 500 },
-
-  { id: "telepizza", ar: 1.9, href: "./projects/individual-project-page.html?id=telepizza",
-    scale: 2, type: "large", size: "s",
-    title: "SOME OF MY WORK AT TELEPIZZA PT", year: "2024-2026", category: "uxui",
-    media: "image", src: "./projects/01-telepizza/telepizza-banner.webp",
-    alt: "Some of my work at Telepizza PT — branding and digital design", w: 800, h: 500 },
 
   { id: "ssam", ar: 0.9, href: "./projects/individual-project-page.html?id=ssam",
     scale: 1, type: "small",
