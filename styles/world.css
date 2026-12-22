@@ -1741,6 +1741,33 @@ body.nav-dark .topnav__link.is-active {
   grid-column: 1 / -1;
 }
 
+/* Marquee: images sliding sideways forever (the track holds the set twice) */
+.pm-gallery>.pm-marquee {
+  overflow: hidden;
+}
+
+.pm-marquee__track {
+  display: flex;
+  width: max-content;
+  animation: pm-marquee var(--marquee-duration, 40s) linear infinite;
+}
+
+.pm-marquee__track img {
+  display: block;
+  height: clamp(60px, 8vw, 110px);
+  width: auto;
+  flex: none;
+}
+
+@keyframes pm-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-marquee__track { animation: none; }
+}
+
 /* ---------------------------------------------------------
    Responsive
    --------------------------------------------------------- */

@@ -942,6 +942,27 @@ function mediaEl(item, eager = false) {
   return img;
 }
 
+// A strip of images scrolling sideways forever. The set is rendered twice and the
+// track slides by exactly half its width, so the loop has no visible jump.
+function marqueeEl(item) {
+  const wrap = document.createElement("div");
+  wrap.className = "pm-marquee";
+  wrap.dataset.size = "l";
+  const track = document.createElement("div");
+  track.className = "pm-marquee__track";
+  const images = item.images || [];
+  [0, 1].forEach((copy) => {
+    images.forEach((src) => {
+      const img = mediaEl({ src, alt: "" });
+      if (copy) img.setAttribute("aria-hidden", "true");
+      track.appendChild(img);
+    });
+  });
+  track.style.setProperty("--marquee-duration", `${Math.max(images.length, 1) * 10}s`);
+  wrap.appendChild(track);
+  return wrap;
+}
+
 const sourceOf = (card) => card && card.querySelector(".gcard__inner");
 
 function openProject(p, card) {
@@ -976,8 +997,11 @@ function openProject(p, card) {
   const gal = $("#pmGallery");
   if (videoIO) $$("video", gal).forEach((v) => videoIO.unobserve(v));
   gal.innerHTML = "";
-  const items = (d.gallery || []).flatMap((g) => (g.type === "marquee" ? (g.images || []).map((src) => ({ type: "image", src, size: "s" })) : [g]));
-  items.forEach((g) => {
+  (d.gallery || []).forEach((g) => {
+    if (g.type === "marquee") {
+      gal.appendChild(marqueeEl(g));
+      return;
+    }
     const el = mediaEl(g);
     el.dataset.size = g.size || "s";
     if (el.tagName === "VIDEO") {
