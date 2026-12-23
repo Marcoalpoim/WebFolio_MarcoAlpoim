@@ -963,6 +963,39 @@ function marqueeEl(item) {
   return wrap;
 }
 
+// Fullscreen view of a single image/video, opened from the expand icon on it.
+// A native <dialog> handles the focus: it moves in on open and back to the icon on close.
+const lightbox = $("#pmLightbox");
+const lightboxStage = $("#pmLightboxStage");
+
+function openLightbox(el) {
+  const copy = mediaEl({ type: el.tagName === "VIDEO" ? "video" : "image", src: el.src, alt: el.alt }, true);
+  if (copy.tagName === "VIDEO") copy.controls = reducedMotion; // no autoplay then, so offer a play button
+  lightboxStage.replaceChildren(copy);
+  // Tall images would end up smaller than in the case if fitted to the screen height:
+  // those fill the width and scroll instead
+  const fittedWidth = (window.innerHeight * el.naturalWidth) / el.naturalHeight;
+  lightbox.classList.toggle("is-tall", fittedWidth < el.clientWidth);
+  lightbox.showModal();
+  lightbox.scrollTop = 0;
+}
+
+lightbox.addEventListener("close", () => lightboxStage.replaceChildren());
+lightbox.addEventListener("click", (e) => {
+  if (!e.target.closest("video[controls]")) lightbox.close();
+});
+
+function expandBtn(el) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "pm-icon-btn pm-expand";
+  b.title = "Expand";
+  b.setAttribute("aria-label", `View ${el.tagName === "VIDEO" ? "video" : "image"} fullscreen`);
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>';
+  b.addEventListener("click", () => openLightbox(el));
+  return b;
+}
+
 const sourceOf = (card) => card && card.querySelector(".gcard__inner");
 
 function openProject(p, card) {
@@ -991,6 +1024,7 @@ function openProject(p, card) {
   media.innerHTML = "";
   if (d.hero) media.appendChild(mediaEl({ src: d.hero, alt: p.alt }, true));
   else media.appendChild(mediaEl({ type: p.media, src: p.src.replace("./projects/", "./"), alt: p.alt }, true));
+  media.appendChild(expandBtn(media.firstElementChild));
 
   // The whole project lives in this window (there is no separate case study page):
   // every image loads lazily as you scroll, and videos only play while on screen
@@ -1003,14 +1037,17 @@ function openProject(p, card) {
       return;
     }
     const el = mediaEl(g);
-    el.dataset.size = g.size || "s";
+    const shot = document.createElement("div");
+    shot.className = "pm-shot";
+    shot.dataset.size = g.size || "s";
     if (el.tagName === "VIDEO") {
       el.autoplay = false;
       el.preload = "none";
       if (videoIO) videoIO.observe(el);
       else if (!reducedMotion) el.autoplay = true;
     }
-    gal.appendChild(el);
+    shot.append(el, expandBtn(el));
+    gal.appendChild(shot);
   });
 
   modal.hidden = false;
@@ -1033,12 +1070,13 @@ function openProject(p, card) {
     );
     gsap.fromTo(pmBackdrop, { opacity: 0 }, { opacity: 1, duration: 0.7 });
     gsap.fromTo(content, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: "expo.out", stagger: 0.07, delay: 0.5, clearProps: "transform,opacity" });
-    gsap.fromTo("#pmMedia > *", { scale: 1.15 }, { scale: 1, duration: 1.8, ease: "expo.out" });
+    gsap.fromTo("#pmMedia > :first-child", { scale: 1.15 }, { scale: 1, duration: 1.8, ease: "expo.out" });
   }
   $(".pm-close", modal).focus({ preventScroll: true });
 }
 
 function finishClose() {
+  if (lightbox.open) lightbox.close();
   modal.hidden = true;
   document.documentElement.style.overflow = "";
   $$("video", modal).forEach((v) => v.pause());
@@ -1077,7 +1115,7 @@ modal.addEventListener("click", (e) => {
   if (e.target.closest("[data-close]")) closeProject();
 });
 document.addEventListener("keydown", (e) => {
-  if (modal.hidden) return;
+  if (modal.hidden || lightbox.open) return; // Esc closes only the fullscreen view first
   if (e.key === "Escape") closeProject();
   // Keep focus inside the window
   if (e.key === "Tab") {

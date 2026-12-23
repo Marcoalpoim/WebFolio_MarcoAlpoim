@@ -3109,6 +3109,140 @@ body.nav-dark .topnav {
 }
 
 /* =========================================================
+   Project images: expand icon + fullscreen view
+   ========================================================= */
+.project-modal__media,
+.pm-shot {
+  position: relative;
+}
+
+.pm-shot {
+  align-self: start;
+  overflow: hidden;
+}
+
+.pm-shot > img,
+.pm-shot > video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pm-icon-btn {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(22, 28, 25, 0.8);
+  color: var(--screen-ink);
+  cursor: pointer;
+  transition: transform 0.3s var(--ease-out), background 0.3s;
+}
+
+.pm-icon-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pm-icon-btn:hover {
+  background: rgb(40, 48, 44);
+  transform: scale(1.08);
+}
+
+.pm-icon-btn:focus-visible {
+  outline: 2px solid var(--screen-ink);
+  outline-offset: 2px;
+}
+
+.pm-expand {
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(22, 28, 25, 0.5);
+}
+
+.pm-expand svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pm-expand:hover,
+.pm-expand:focus-visible {
+  background: rgba(22, 28, 25, 0.85);
+}
+
+@media (max-width: 720px) {
+  .pm-expand {
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .pm-expand svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* small to look at, still easy to tap */
+  .pm-expand::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+.pm-lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: rgb(10, 13, 12);
+}
+
+.pm-lightbox__stage {
+  width: 100%;
+  height: 100%;
+}
+
+.pm-lightbox__stage > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pm-lightbox.is-tall .pm-lightbox__stage,
+.pm-lightbox.is-tall .pm-lightbox__stage > * {
+  height: auto;
+}
+
+.pm-lightbox__close {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+}
+
+/* =========================================================
    Back to top
    ========================================================= */
 .to-top {
