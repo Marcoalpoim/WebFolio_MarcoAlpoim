@@ -65,12 +65,30 @@ if (!reducedMotion && window.Lenis) {
   }
 }
 
+// Space between the floating nav and the first thing in a section after following a menu link
+const NAV_GAP = 16;
+
+// Position in the page layout, ignoring transforms (so entrance animations don't skew it)
+function layoutTop(el) {
+  let y = 0;
+  for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
+  return y;
+}
+
+// How far below the top of the screen a section should land so its first visible content
+// (not its empty top space) sits right under the nav. Negative when that space is larger.
+function navOffset(section) {
+  const nav = $("#topnav");
+  const content = $$(".section-head, .welcome__headline, .welcome__intro", section);
+  const space = content.length ? Math.min(...content.map(layoutTop)) - layoutTop(section) : 0;
+  return nav.offsetTop + nav.offsetHeight + NAV_GAP - space;
+}
+
+// target: a section, or an exact scroll position in pixels
 function scrollToTarget(target, immediate = false) {
-  if (lenis) lenis.scrollTo(target, { immediate, duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) });
-  else {
-    const y = typeof target === "number" ? target : target.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: y, behavior: reducedMotion || immediate ? "auto" : "smooth" });
-  }
+  const y = typeof target === "number" ? target : target.getBoundingClientRect().top + window.scrollY - navOffset(target);
+  if (lenis) lenis.scrollTo(y, { immediate, duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) });
+  else window.scrollTo({ top: y, behavior: reducedMotion || immediate ? "auto" : "smooth" });
 }
 
 // ---------------------------------------------------------
@@ -588,17 +606,13 @@ if (hasGsap && !reducedMotion) {
       .to($$(".role__line--small .role__ch", role), { yPercent: 0, rotate: 0, duration: 1.1, ease: "expo.out", stagger: 0.012 }, 0.45);
   }
 
-  // Windows float up into place with a touch of perspective
+  // Windows simply fade in
   $$(".inside .window:not([data-speed]):not([data-tilt]):not(.gcard__inner)").forEach((el) => {
     gsap.from(el, {
-      y: 80,
-      rotateX: 8,
       opacity: 0,
-      duration: 1.4,
-      ease: "expo.out",
-      transformPerspective: 1200,
+      duration: 1.2,
+      ease: "power2.out",
       scrollTrigger: { trigger: el, start: "top 92%" },
-      clearProps: "transform",
     });
   });
 

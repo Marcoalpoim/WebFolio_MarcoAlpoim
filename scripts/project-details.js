@@ -204,6 +204,8 @@ window.PROJECT_DETAILS = {
 
     gallery: [
 
+      { type: "video", src: "./01-telepizza/natal-ptb-webfolio.mp4", size: "l" },
+
       /* Website: UX and landing pages */
       { type: "image", src: "./01-telepizza/modalcompra-rapida.webp", size: "l" },
        { type: "image", src: "./01-telepizza/Lps-1.avif", size: "l" },
