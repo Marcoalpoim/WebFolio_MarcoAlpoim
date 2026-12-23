@@ -203,154 +203,59 @@ window.PROJECT_DETAILS = {
         `,
 
     gallery: [
-          {
-        type: "image",
-        src: "./01-telepizza/modalcompra-rapida.webp",
-        size: "l",
-      },
-      {
-        type: "image",
-        src: "./01-telepizza/massamae-overview.webp",
-        size: "l",
-      },
 
-      {
-        type: "image",
-        src: "./01-telepizza/new-promodesign-massamae.webp",
-        size: "l",
-      },
+      /* Website: UX and landing pages */
+      { type: "image", src: "./01-telepizza/modalcompra-rapida.webp", size: "l" },
+       { type: "image", src: "./01-telepizza/Lps-1.avif", size: "l" },
 
-      {
-        type: "image",
-        src: "./01-telepizza/supermenu-carn.webp",
-        size: "s",
-      },
 
-      {
-        type: "image",
-        src: "./01-telepizza/supermenumassamae.webp",
-        size: "s",
-      },
+      /* Homepage banners (desktop + mobile): products and weekly promos */
+       { type: "image", src: "./01-telepizza/banner-hp-1.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/banner-hp-2.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/banner-hp-3.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/banner-hp-4.avif", size: "s" },
+       { type: "image", src: "./01-telepizza/banner-hp-5.avif", size: "s" },
+       { type: "image", src: "./01-telepizza/banner-hp-6.avif", size: "s" },
 
-      {
-        type: "image",
-        src: "./01-telepizza/sumolbanner.webp",
-        size: "l",
-      },
+     
+      { type: "image", src: "./01-telepizza/banner-hp-14.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/banner-hp-11.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/banner-hp-12.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/banner-hp-13.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/banner-hp-15.avif", size: "s" },
 
-      {
-        type: "image",
-        src: "./01-telepizza/segundasdemassamae.webp",
-        size: "s",
-      },
+      /* Homepage banners: campaigns and seasons */
+       
+      { type: "image", src: "./01-telepizza/banner-hp-8.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/banner-hp-16.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/banner-hp-9.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/banner-hp-7.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/banner-hp-10.avif", size: "s" },
+   
+      { type: "image", src: "./01-telepizza/faijin-telepizzamockup.avif", size: "l" },
+      
+      { type: "image", src: "./01-telepizza/frangotpz.webp", size: "l" },
+       { type: "image", src: "./01-telepizza/tpziimg13.webp", size: "l" },
+       
+      /* Homepage heroes */
+      { type: "image", src: "./01-telepizza/hp1.avif", size: "l" },
+      { type: "image", src: "./01-telepizza/hp2.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/hp3.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/hp4.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/hp5.avif", size: "s" },
+      { type: "image", src: "./01-telepizza/sumolbanner.webp", size: "l" },
+        { type: "image", src: "./01-telepizza/massamae-overview.webp", size: "s" },
+      { type: "image", src: "./01-telepizza/new-promodesign-massamae.webp", size: "s" },  
 
-      {
-        type: "image",
-        src: "./01-telepizza/rir.webp",
-        size: "s",
-      },
+    
+     
+      { type: "image", src: "./01-telepizza/tpziimg24.webp", size: "l" },
+      { type: "image", src: "./01-telepizza/smallbanner-1.avif", size: "l" },
 
-      {
-        type: "image",
-        src: "./01-telepizza/quartasloucas.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/halloween.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/frangotpz.webp",
-        size: "l",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/landingpages-overview.webp",
-        size: "l",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/exclusivas.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/doubletercas.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/anivtpz.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/60desc.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/3x1maistpz.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/3pizzasmassamae.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/portimao-motogp.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/performancemax.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg13.webp",
-        size: "l",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg12.webp",
-        size: "l",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/rodizio2x1banner.webp",
-        size: "l",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg24.webp",
-        size: "l",
-      },
-
-      /* TELEPIZZA MARQUEE */
-
+      /* Rock in Rio */
+      { type: "image", src: "./01-telepizza/tpziimg12.webp", size: "l" },
       {
         type: "marquee",
-
         images: [
           "./01-telepizza/tpziimg19.webp",
           "./01-telepizza/tpziimg19.webp",
@@ -359,179 +264,37 @@ window.PROJECT_DETAILS = {
           "./01-telepizza/tpziimg19.webp",
         ],
       },
+      { type: "image", src: "./01-telepizza/rodizio2x1banner.webp", size: "l" },
 
-      {
-        type: "image",
-        src: "./01-telepizza/mcbooktpz.webp",
-        size: "l",
-      },
+      /* Promo cards and device mockups */
+      { type: "image", src: "./01-telepizza/mcbooktpz.webp", size: "s" },
+      { type: "image", src: "./01-telepizza/tpziimg27.webp", size: "s" },
+      { type: "image", src: "./01-telepizza/tablettpz.webp", size: "l" }, 
 
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg27.webp",
-        size: "l",
-      },
+      /* App, mobile and social */
+      { type: "image", src: "./01-telepizza/smallbanner-2.avif", size: "l" },
+      { type: "image", src: "./01-telepizza/doubleterçasmobile.webp", size: "s" },
+      { type: "image", src: "./01-telepizza/semanaloucas.webp", size: "s" },
+      { type: "image", src: "./01-telepizza/supermenu-carnaval.webp", size: "s" },
+      { type: "image", src: "./01-telepizza/tpziimg6.webp", size: "s" },
+      { type: "image", src: "./01-telepizza/tpziimg2.webp", size: "s" },
+      { type: "image", src: "./01-telepizza/tpziimg3.webp", size: "s" },
+      { type: "image", src: "./01-telepizza/portimao-motogp.webp", size: "s" },
+      { type: "image", src: "./01-telepizza/performancemax.webp", size: "s" },
 
-      {
-        type: "image",
-        src: "./01-telepizza/tablettpz.webp",
-        size: "l",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/menutpz.webp",
-        size: "l",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/doubleterçasmobile.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg3.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg11.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/supermenu-carnaval.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/supermenudiadosnamorados.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg16.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg4.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg5.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg25.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/segundasa10.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg9.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg8.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg14.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg21.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/semanaloucas.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg6.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/10ptsregisto.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/gamaburger.webp",
-        size: "s",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/logo+telepizza.webp",
-        size: "l",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tpziimg23.webp",
-        size: "l",
-      },
-
-      /* SECOND TELEPIZZA MARQUEE */
-
+      /* Loyalty, newsletters and branding */
+      { type: "image", src: "./01-telepizza/logo+telepizza.webp", size: "l" },
+      { type: "image", src: "./01-telepizza/tpziimg23.webp", size: "l" },
       {
         type: "marquee",
-
         images: [
           "./01-telepizza/marqueetpz.webp",
           "./01-telepizza/marqueetpz.webp",
         ],
       },
-
-      {
-        type: "image",
-        src: "./01-telepizza/newsletters.webp",
-        size: "l",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/123menos.webp",
-        size: "l",
-      },
-
-      {
-        type: "image",
-        src: "./01-telepizza/tobecontinued.webp",
-        size: "l",
-      },
+      { type: "image", src: "./01-telepizza/newsletters.webp", size: "l" },
+      { type: "image", src: "./01-telepizza/123menos.webp", size: "l" },
+      { type: "image", src: "./01-telepizza/tobecontinued.webp", size: "l" },
     ],
   },
 
