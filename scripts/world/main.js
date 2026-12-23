@@ -1024,7 +1024,6 @@ function openProject(p, card) {
   media.innerHTML = "";
   if (d.hero) media.appendChild(mediaEl({ src: d.hero, alt: p.alt }, true));
   else media.appendChild(mediaEl({ type: p.media, src: p.src.replace("./projects/", "./"), alt: p.alt }, true));
-  media.appendChild(expandBtn(media.firstElementChild));
 
   // The whole project lives in this window (there is no separate case study page):
   // every image loads lazily as you scroll, and videos only play while on screen
@@ -1070,7 +1069,7 @@ function openProject(p, card) {
     );
     gsap.fromTo(pmBackdrop, { opacity: 0 }, { opacity: 1, duration: 0.7 });
     gsap.fromTo(content, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: "expo.out", stagger: 0.07, delay: 0.5, clearProps: "transform,opacity" });
-    gsap.fromTo("#pmMedia > :first-child", { scale: 1.15 }, { scale: 1, duration: 1.8, ease: "expo.out" });
+    gsap.fromTo("#pmMedia > *", { scale: 1.15 }, { scale: 1, duration: 1.8, ease: "expo.out" });
   }
   $(".pm-close", modal).focus({ preventScroll: true });
 }

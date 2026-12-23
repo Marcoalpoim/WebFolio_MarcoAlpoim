@@ -3111,12 +3111,8 @@ body.nav-dark .topnav {
 /* =========================================================
    Project images: expand icon + fullscreen view
    ========================================================= */
-.project-modal__media,
 .pm-shot {
   position: relative;
-}
-
-.pm-shot {
   align-self: start;
   overflow: hidden;
 }
@@ -3165,8 +3161,8 @@ body.nav-dark .topnav {
 }
 
 .pm-expand {
-  top: 12px;
   right: 12px;
+  bottom: 12px;
   width: 36px;
   height: 36px;
   border-color: rgba(255, 255, 255, 0.16);
@@ -3185,8 +3181,8 @@ body.nav-dark .topnav {
 
 @media (max-width: 720px) {
   .pm-expand {
-    top: 8px;
     right: 8px;
+    bottom: 8px;
     width: 28px;
     height: 28px;
   }
