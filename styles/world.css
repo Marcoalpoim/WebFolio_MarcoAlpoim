@@ -352,11 +352,7 @@ body.is-sunset.no-webgl .world-fallback {
   }
 }
 
-/* ---------------------------------------------------------
-   Top navigation
-   (light and airy over the meadow, a MARCO_OS menu bar inside)
-   --------------------------------------------------------- */
-.topnav {
+ .topnav {
   position: fixed;
   top: max(30px, env(safe-area-inset-top));
   left: var(--gutter);
@@ -2603,6 +2599,33 @@ body.nav-inside .topnav {
 
 body.nav-dark .topnav {
   background: rgba(20, 25, 23, 0.94);
+}
+
+/* Scroll progress: a line that fills the nav's border as the page scrolls */
+.topnav__progress {
+  position: absolute;
+  top: -1px; /* sit on top of the 1px border */
+  left: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.topnav__progress path {
+  fill: none;
+  stroke: var(--moss);
+  stroke-width: 2;
+  stroke-opacity: 0.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: stroke 0.6s var(--ease-out), opacity 0.3s;
+}
+
+body.nav-dark .topnav__progress path {
+  stroke: var(--sunset);
 }
 
 .chip__dot,

@@ -103,6 +103,8 @@
 
   <!-- Top navigation: a meadow-light bar outside, the MARCO_OS menu bar inside -->
   <header class="topnav" id="topnav">
+    <!-- Scroll progress: draws itself around the bar's border (path is built in main.js) -->
+    <svg class="topnav__progress" aria-hidden="true" focusable="false"><path id="navProgress" pathLength="1" /></svg>
     <a href="#top" class="topnav__brand" data-section="top">
       <span class="topnav__logo" aria-hidden="true"><img src="./images/loadingLogo.gif" width="30" height="30" alt="logo"></span>
       <span class="topnav__name">Marco Alpoim</span>

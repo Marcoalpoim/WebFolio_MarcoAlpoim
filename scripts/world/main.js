@@ -317,6 +317,7 @@ function onFrame() {
   }
 
   updateNav(ir, vh, p, q);
+  updateNavProgress(vh);
 }
 
 if (hasGsap) gsap.ticker.add(onFrame);
@@ -482,6 +483,30 @@ function moveIndicator() {
   indicator.style.transform = `translateX(${a.offsetLeft}px)`;
 }
 window.addEventListener("resize", moveIndicator);
+
+// Scroll progress around the nav's border: clockwise, starting after the top-left corner.
+// The path follows the bar's real size, so it also fits while the mobile menu opens.
+const navProgress = $("#navProgress");
+function drawNavProgress() {
+  const w = topnav.offsetWidth;
+  const h = topnav.offsetHeight;
+  const i = 0.5; // half the stroke, keeps the line inside the bar's edge
+  const r = Math.min(parseFloat(getComputedStyle(topnav).borderTopLeftRadius) || 0, h / 2, w / 2) - i;
+  const arc = (x, y) => `A${r} ${r} 0 0 1 ${x} ${y}`;
+  navProgress.setAttribute(
+    "d",
+    `M${i + r} ${i}H${w - i - r}${arc(w - i, i + r)}V${h - i - r}${arc(w - i - r, h - i)}` +
+      `H${i + r}${arc(i, h - i - r)}V${i + r}${arc(i + r, i)}`
+  );
+}
+new ResizeObserver(drawNavProgress).observe(topnav);
+
+function updateNavProgress(vh) {
+  const max = document.documentElement.scrollHeight - vh;
+  const done = max > 0 ? clamp(window.scrollY / max) : 0;
+  navProgress.style.strokeDashoffset = 1 - done;
+  navProgress.style.opacity = done > 0.001 ? 1 : 0; // no stray dot at the very top
+}
 
 function closeMenu() {
   if (!topnav.classList.contains("is-open")) return;
